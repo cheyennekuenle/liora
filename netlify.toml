@@ -21,3 +21,11 @@
     Cross-Origin-Resource-Policy = "same-origin"
     Cross-Origin-Opener-Policy = "same-origin"
     X-Robots-Tag = "noindex, nofollow"
+
+# Deploy previews also publish the Liora design preview, where the app and its
+# timers live. Production and branch deploys keep the settings above. Removing
+# this block switches the design preview off.
+[context.deploy-preview]
+  command = "npm run check && npm test && mkdir -p dist && cp -R site/. dist/ && cp -R design-preview/public/. dist/"
+  publish = "dist"
+  functions = "design-preview/functions"

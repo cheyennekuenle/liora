@@ -1,0 +1,62 @@
+/* Timers: countdowns, focus and the stopwatch, wherever they appear. */
+
+/* Colours. Each has a deep shade for day skies and a pale one for night skies, and always sits
+   beside data-theme so the right shade is used. Checked against 3:1 in test/design-timers.test.mjs. */
+[data-tint="champagne"] { --star: #9c7424; --gold: #c5a05a; --halo: 255 232 184; }
+[data-tint="rose"] { --star: #a8476a; --gold: #cd8aa2; --halo: 255 208 222; }
+[data-tint="lilac"] { --star: #7350a8; --gold: #a48cc9; --halo: 224 208 255; }
+[data-tint="tide"] { --star: #2f7479; --gold: #74a9ab; --halo: 190 235 235; }
+[data-tint="moonstone"] { --star: #5d6b80; --gold: #98a5b8; --halo: 224 232 244; }
+[data-tint="ember"] { --star: #ad4d28; --gold: #d5906f; --halo: 255 206 176; }
+:is([data-theme="midnight"], [data-theme="grove"], [data-theme="crimson"])[data-tint="champagne"] { --star: #f0d9a2; --gold: #d6ba7c; }
+:is([data-theme="midnight"], [data-theme="grove"], [data-theme="crimson"])[data-tint="rose"] { --star: #f6b3c8; --gold: #cf8aa1; }
+:is([data-theme="midnight"], [data-theme="grove"], [data-theme="crimson"])[data-tint="lilac"] { --star: #cfbcf8; --gold: #a795d3; }
+:is([data-theme="midnight"], [data-theme="grove"], [data-theme="crimson"])[data-tint="tide"] { --star: #9fdcd6; --gold: #6fb0ab; }
+:is([data-theme="midnight"], [data-theme="grove"], [data-theme="crimson"])[data-tint="moonstone"] { --star: #dfe5ee; --gold: #a9b4c6; }
+:is([data-theme="midnight"], [data-theme="grove"], [data-theme="crimson"])[data-tint="ember"] { --star: #f7b487; --gold: #d58a5c; }
+.window[data-tint]::after { opacity: 1; border-width: 2px; }
+
+/* Choosing a look */
+.choice svg.cel { flex: none; width: 1.5rem; height: 1.5rem; } .choice input:checked + span svg.cel { --star: var(--fill); --gold: var(--fill-2); }
+.swatch { flex: none; width: 1rem; height: 1rem; border-radius: 50%; background: var(--star); box-shadow: 0 0 0 1.5px var(--panel); }
+.look-pair { display: grid; grid-template-columns: 1fr 9rem; gap: 1.2rem; align-items: center; } .look-pair .stack { min-width: 0; }
+.look-show .window { padding: 1.3rem .6rem 1.8rem; } .look-show .days { font-size: 2.9rem; } .look-show .window > p:last-child { font: 400 1.15rem/1.1 var(--display); margin-top: .35rem; max-width: 100%; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 480px) { .look-pair { grid-template-columns: minmax(0, 1fr); } .look-show { width: 9rem; margin-inline: auto; } }
+.look-drawer { border-top: 1px solid var(--line); padding-top: .6rem; } .look-drawer summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; gap: .7rem; font-weight: 600; } .look-drawer summary::before { content: ""; width: .45rem; height: .45rem; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(-45deg); transition: transform var(--quick); } .look-drawer[open] summary::before { transform: rotate(45deg); } .look-drawer .stack { padding-top: .6rem; }
+
+/* Moving between timers */
+.timer-tabs { display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; color: var(--sky-ink); } .timer-tabs a { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: var(--sky-ink-2); font-weight: 600; text-decoration: none; border-bottom: 2px solid transparent; } .timer-tabs svg { width: 1.25rem; height: 1.25rem; } .timer-tabs a:hover { color: var(--sky-ink); } .timer-tabs a[aria-current] { color: var(--sky-ink); border-color: var(--star); }
+.watch-chip { display: inline-flex; align-items: center; gap: .4rem; } .watch-chip svg, .rail .watch-chip svg { flex: none; width: 1rem; height: 1rem; }
+
+/* Windows */
+.window svg.cel { width: 3.4rem; height: 3.4rem; } .window.big svg.cel { width: 4.6rem; height: 4.6rem; } .moment-row .window svg.cel.moon { width: 21cqi; height: 21cqi; margin-block: -3cqi; }
+.window .rest { font: 600 1.05rem/1.3 var(--text); margin-top: .3rem; } .window.big .rest { font-size: 1.3rem; } .window .days.close { font-size: 3rem; } .window.big .days.close { font-size: 4.8rem; } .moment-row .window .days.close { font-size: 21cqi; } .moment-row .window .rest { font-size: max(.9rem, 6.5cqi); margin-top: 1cqi; }
+.under-acts { display: flex; flex-wrap: wrap; justify-content: center; } .under-acts [aria-pressed="true"] { color: var(--ink); } .under-acts [aria-pressed="true"] svg { color: var(--star); }
+
+/* Focus and stopwatch */
+.time.long { font-size: clamp(3.4rem, 2.2rem + 4.4vw, 5.8rem); } .plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1rem; align-items: start; } .focus-acts { justify-content: center; } .focus-part .focus-acts { justify-content: flex-start; }
+.cycle { display: grid; gap: .5rem; justify-items: inherit; } .rounds { display: flex; gap: .55rem; } .rounds i { width: .8rem; height: .8rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--edge); } .rounds .past { background: var(--star); box-shadow: none; } .rounds .now { background: linear-gradient(90deg, var(--star) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--star); }
+
+/* Counting Down, in My Universe */
+.time-part { margin-top: 0; z-index: 3; } .time-part + .orbit-part { margin-top: var(--deep); }
+.count-skies { display: grid; gap: var(--gap); grid-template-columns: repeat(2, minmax(0, 1fr)); } .count-skies.n-1 { grid-template-columns: minmax(0, 1fr); } .count-skies.n-2 { grid-template-columns: 1.55fr 1fr; } .count-skies.n-3 .lead-sky, .count-skies.n-3 li:last-child:nth-child(even) { grid-column: 1 / -1; }
+.count-sky { container-type: inline-size; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1rem 1.5rem; min-height: 13rem; padding: clamp(1.3rem, 2.4vw, 2.2rem); border-radius: 20px; color: var(--sky-ink); background: var(--sky-s) 50% 60% / cover, var(--ground); box-shadow: inset 0 0 0 1px var(--gold), var(--rest); }
+.count-sky::before { content: ""; position: absolute; z-index: -1; inset: 1px; border-radius: 19px; background: linear-gradient(90deg, color-mix(in srgb, var(--ground) 72%, transparent), color-mix(in srgb, var(--ground) 30%, transparent)); }
+.count-words { display: grid; gap: .8rem; min-width: 0; } .count-sky h3 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2.1rem); overflow-wrap: anywhere; } .sky-art { width: 6.5rem; height: 6.5rem; overflow: visible; } .lead-sky .sky-art { width: clamp(8rem, 15vw, 13rem); height: auto; }
+.count-sky:not(.lead-sky) { grid-template-columns: minmax(0, 1fr); align-items: start; } .count-sky:not(.lead-sky) .sky-art { position: absolute; top: 1.4rem; right: 1.4rem; width: 5rem; height: 5rem; } .count-sky:not(.lead-sky) h3 { padding-inline-end: 5rem; min-height: 2.2em; }
+.figures { display: flex; flex-wrap: wrap; gap: .3rem clamp(.9rem, 2vw, 1.9rem); max-width: none; } .fig-cell { display: grid; } .fig { font: 400 clamp(2.1rem, 13cqi, 3.3rem)/1 var(--display); } .lead-sky .fig { font-size: clamp(2.6rem, 10.5cqi, 5.2rem); } .fig-unit { font-size: var(--small); font-weight: 600; color: var(--sky-ink-2); }
+.count-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; font-size: var(--small); font-weight: 550; } .count-foot .linkish { text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: .25em; min-height: 2.25rem; }
+.hands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(1.5rem, 5vw, 5rem); margin-top: 1.6rem; } .clock-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .3rem 1.4rem; padding: 1.1rem 0; border-top: 1px solid var(--gold); } .clock-row h3 { font-size: 1.6rem; } .clock-row h3 a { color: inherit; text-decoration-color: transparent; } .clock-row h3 a:hover { text-decoration-color: var(--gold); } .clock-row .hint { overflow-wrap: anywhere; } .hand-time { font: 400 2.9rem/1 var(--display); } .clock-row .row { grid-column: 1 / -1; }
+@media (min-width: 861px) and (max-width: 1240px) { .count-skies.n-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .n-2 .lead-sky .fig { font-size: clamp(2.1rem, 11cqi, 3.3rem); } .n-2 .lead-sky .sky-art { width: 6.5rem; } }
+@media (max-width: 860px) { .count-skies[class] { grid-template-columns: minmax(0, 1fr); } .hands { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .count-sky { min-height: 0; } .count-sky[class] .sky-art { position: absolute; z-index: -1; right: -1.2rem; top: -1.2rem; width: 7.5rem; height: 7.5rem; opacity: .75; } .count-sky[class] h3 { padding-inline-end: 4.5rem; min-height: 0; } .bar-tools .session-chip { padding-inline: .6rem; }
+  /* Both clocks running: the wordmark and preview label keep their symbols and give up their words. */
+  .app-bar:has(.watch-chip:not([hidden])):has(.session-chip:not(.watch-chip, [hidden])) :is(.mark, .preview-label) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 400px) { .timer-tabs { gap: .3rem 1.1rem; } .timer-tabs svg { display: none; } }
+
+/* The sidebar holds two more places, so it draws in a little sooner on shorter screens. */
+@media (max-height: 1000px) { .rail { gap: .8rem; } .rail nav { gap: .7rem; } .rail nav a { min-height: 2.35rem; } .sanctuary[data-rail="closed"] .rail nav a { height: 2.35rem; } }
+@media (max-height: 860px) { .rail nav a { min-height: 2.1rem; } .sanctuary[data-rail="closed"] .rail nav a { height: 2.1rem; } .sanctuary[data-rail="closed"] .rail:has(.session-chip:not([hidden])) { overflow-y: auto; } }
+@media (max-height: 780px) { .sanctuary[data-rail="closed"] .rail { overflow-y: auto; } }
+[data-rail="closed"] .rail .watch-chip svg { display: none; }
+@media (forced-colors: active) { .count-sky { border: 1px solid; } .rounds .past, .swatch { background: CanvasText; } }

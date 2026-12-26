@@ -1,11 +1,11 @@
 // The sanctuary shell: routes, navigation, redraws that keep your place, and calm failure.
-import { $, announce, button, empty, h, icon, mark, notice, openDialog, still } from "./dom.js"; import { prefs, setPrefs, state, subscribe, trouble } from "./store.js"; import { applyLook, flipSky, isDark, themeName } from "./themes.js"; import { nav } from "./actions.js"; import { openCapture } from "./capture.js"; import { isSample, openAbout } from "./about.js"; import * as timer from "./focus-timer.js"; import { clock, plural } from "./model.js"; import { celebrate } from "./celebrate.js"; import { scene } from "./art.js";
-import { todayView } from "./views/today.js"; import { calendarView } from "./views/calendar.js"; import { tasksView } from "./views/tasks.js"; import { journalView } from "./views/journal.js"; import { focusView } from "./views/focus.js"; import { goalsView } from "./views/goals.js"; import { countdownsView } from "./views/countdowns.js"; import { shareView } from "./views/share.js"; import { welcomeView } from "./views/welcome.js";
+import { $, announce, button, empty, h, icon, mark, notice, openDialog, still } from "./dom.js"; import { prefs, setPrefs, state, subscribe, trouble } from "./store.js"; import { applyLook, flipSky, isDark, themeName } from "./themes.js"; import { nav } from "./actions.js"; import { openCapture } from "./capture.js"; import { isSample, openAbout } from "./about.js"; import * as timer from "./focus-timer.js"; import * as watch from "./stopwatch.js"; import { arrivals, partName, stopclock } from "./time.js"; import { today } from "./dates.js"; import { clock, plural } from "./model.js"; import { celebrate } from "./celebrate.js"; import { scene } from "./art.js";
+import { todayView } from "./views/today.js"; import { calendarView } from "./views/calendar.js"; import { tasksView } from "./views/tasks.js"; import { journalView } from "./views/journal.js"; import { focusView } from "./views/focus.js"; import { stopwatchView } from "./views/stopwatch.js"; import { goalsView } from "./views/goals.js"; import { countdownsView } from "./views/countdowns.js"; import { shareView } from "./views/share.js"; import { welcomeView } from "./views/welcome.js";
 import { universeView } from "./views/universe.js"; import { plannerView } from "./views/planner.js"; import { habitsView } from "./views/habits.js"; import { notesView } from "./views/notes.js"; import { analyticsView } from "./views/analytics.js"; import { settingsView } from "./views/settings.js";
-const ROUTES = { universe: ["My Universe", universeView], planner: ["Planner", plannerView], calendar: ["Calendar", calendarView], tasks: ["Tasks", tasksView], goals: ["Goals", goalsView], habits: ["Habits", habitsView], journal: ["Journal", journalView], notes: ["Notes", notesView], focus: ["Focus", focusView], analytics: ["Analytics", analyticsView], settings: ["Settings", settingsView],
-  today: ["The board", todayView], countdowns: ["Countdowns", countdownsView], share: ["Share cards", shareView], welcome: ["Welcome", welcomeView] };
-const GROUPS = [["universe"], ["planner", "calendar", "tasks", "goals", "habits"], ["journal", "notes", "focus"], ["analytics", "settings"]], DOCK = ["universe", "planner", "journal"];
-const LINES = { calendar: "The month and its moons", tasks: "Everything waiting to be lit", goals: "Larger hopes, star by star", habits: "Small things, returned to", notes: "Loose leaves and first sparks", focus: "One thing, unhurried", analytics: "A look back, without a score", settings: "Sky, comfort and preview data", countdowns: "Days to look forward to", today: "Your arrangeable widgets", share: "Cards to send someone" };
+const ROUTES = { universe: ["My Universe", universeView], planner: ["Planner", plannerView], calendar: ["Calendar", calendarView], tasks: ["Tasks", tasksView], goals: ["Goals", goalsView], habits: ["Habits", habitsView], journal: ["Journal", journalView], notes: ["Notes", notesView], focus: ["Focus", focusView], countdowns: ["Countdowns", countdownsView], stopwatch: ["Stopwatch", stopwatchView], analytics: ["Analytics", analyticsView], settings: ["Settings", settingsView],
+  today: ["The board", todayView], share: ["Share cards", shareView], welcome: ["Welcome", welcomeView] };
+const GROUPS = [["universe"], ["planner", "calendar", "tasks", "goals", "habits"], ["countdowns", "focus", "stopwatch"], ["journal", "notes"], ["analytics", "settings"]], DOCK = ["universe", "planner", "journal"];
+const LINES = { calendar: "The month and its moons", tasks: "Everything waiting to be lit", goals: "Larger hopes, star by star", habits: "Small things, returned to", notes: "Loose leaves and first sparks", focus: "One thing, unhurried, or a Pomodoro", stopwatch: "How long it really takes", analytics: "A look back, without a score", settings: "Sky, comfort and preview data", countdowns: "Days to look forward to", today: "Your arrangeable widgets", share: "Cards to send someone" };
 const main = $("#main"), bar = $("#bar"), dock = $("#dock"), rail = $("#rail"), door = document.body.dataset.door; let route = null, query = new URLSearchParams();
 nav.go = (to) => { const hash = `#/${to}`; if (location.hash === hash) show(); else location.hash = hash; };
 
@@ -26,7 +26,9 @@ function show() {
   scrollTo(0, 0); redraw(); if (!first) { const title = $("h1", main); if (title && !main.contains(document.activeElement)) title.focus({ preventScroll: true }); }
 }
 const chips = [0, 1].map(() => h("a", { class: "session-chip num", href: "#/focus", hidden: true }));
-const chipText = (a) => { const left = clock(timer.remaining(a)); return a.pausedWith !== null ? `${left} paused` : left; };
+const chipText = (a) => { const left = clock(timer.remaining(a)), part = a.plan && a.phase !== "work" ? " rest" : ""; return a.pausedWith !== null ? `${left}${part} paused` : left + part; };
+const watchChips = [0, 1].map(() => h("a", { class: "session-chip watch-chip num", href: "#/stopwatch", hidden: true, "aria-label": "Stopwatch running. Open it." }));
+const watchTime = () => { for (const c of watchChips) { c.hidden = !watch.running() || route === "stopwatch"; if (!c.hidden) c.replaceChildren(icon("stopwatch"), stopclock(watch.reading())); } };
 timer.watch((a) => { for (const c of chips) { c.hidden = route === "focus"; c.textContent = chipText(a); } });
 
 /* Sidebar, compact bar and dock */
@@ -37,9 +39,9 @@ const previewLabel = (cls) => h("button", { type: "button", class: `preview-labe
 const railToggle = h("button", { type: "button", class: "btn icon rail-toggle", on: { click: () => setPrefs({ rail: railOpen() ? "closed" : "open" }) } }, icon("rail"));
 rail.append(h("div", { class: "rail-top" }, h("a", { class: "mark", href: "#/universe", "aria-label": "Liora, My Universe" }, mark(), h("span", {}, "Liora")), railToggle),
   h("button", { type: "button", class: "rail-capture", "aria-keyshortcuts": "Control+K Meta+K", data: { tip: "Quick Capture" }, on: { click: openCapture } }, icon("plus"), h("span", {}, "Quick Capture")),
-  h("nav", { "aria-label": "Main" }, GROUPS.map((g) => h("ul", {}, g.map((id) => h("li", {}, link(id)))))), h("div", { class: "rail-foot" }, chips[0], skySwitch("in-rail"), previewLabel("in-rail")));
-bar.append(h("a", { class: "mark", href: "#/universe", "aria-label": "Liora, My Universe" }, mark(), h("span", {}, "Liora")), h("div", { class: "bar-tools" }, chips[1], previewLabel("in-bar"), skySwitch("btn icon")));
-const moreSheet = () => openDialog("Everywhere in Liora", (close) => h("nav", { class: "add-list", "aria-label": "More" }, ["calendar", "tasks", "goals", "habits", "notes", "focus", "analytics", "settings", "countdowns", "today", "share"].map((id) => h("a", { class: "add-row", href: `#/${id}`, "aria-current": route === id ? "page" : null, on: { click: close } }, icon(id), h("span", {}, h("strong", {}, ROUTES[id][0]), h("span", { class: "hint" }, LINES[id])), icon("right")))));
+  h("nav", { "aria-label": "Main" }, GROUPS.map((g) => h("ul", {}, g.map((id) => h("li", {}, link(id)))))), h("div", { class: "rail-foot" }, chips[0], watchChips[0], skySwitch("in-rail"), previewLabel("in-rail")));
+bar.append(h("a", { class: "mark", href: "#/universe", "aria-label": "Liora, My Universe" }, mark(), h("span", {}, "Liora")), h("div", { class: "bar-tools" }, chips[1], watchChips[1], previewLabel("in-bar"), skySwitch("btn icon")));
+const moreSheet = () => openDialog("Everywhere in Liora", (close) => h("nav", { class: "add-list", "aria-label": "More" }, ["countdowns", "focus", "stopwatch", "calendar", "tasks", "goals", "habits", "notes", "analytics", "settings", "today", "share"].map((id) => h("a", { class: "add-row", href: `#/${id}`, "aria-current": route === id ? "page" : null, on: { click: close } }, icon(id), h("span", {}, h("strong", {}, ROUTES[id][0]), h("span", { class: "hint" }, LINES[id])), icon("right")))));
 dock.append(link("universe", "Universe"), link("planner"), h("button", { type: "button", class: "dock-add", "aria-label": "Quick Capture", on: { click: openCapture } }, icon("plus")), link("journal"), h("button", { type: "button", id: "more", on: { click: moreSheet } }, icon("more"), h("span", {}, "More")));
 $("#foot").append(h("p", {}, "Design preview. What you add stays in this tab until you close it."), h("p", {}, h("a", { href: "#/countdowns" }, "Countdowns"), h("a", { href: "#/share" }, "Share cards"), h("a", { href: "/system/" }, "Design system"), h("a", { href: "/" }, "Liora's front page")));
 function chrome() {
@@ -48,7 +50,7 @@ function chrome() {
   railToggle.setAttribute("aria-expanded", String(open)); railToggle.setAttribute("aria-label", open ? "Collapse the sidebar" : "Expand the sidebar"); railToggle.title = open ? "Collapse" : "Expand";
   for (const el of document.querySelectorAll(".sky-switch")) { const label = dark ? "Day sky" : "Night sky"; el.replaceChildren(icon(dark ? "sun" : "appearance"), h("span", {}, label)); el.setAttribute("aria-label", dark ? "Switch to the light, day sky" : "Switch to the dark, night sky"); el.dataset.tip = label; }
   for (const el of document.querySelectorAll(".preview-label")) { el.replaceChildren(h("i", { "aria-hidden": "true" }), h("span", {}, "Design preview", h("small", {}, isSample() ? "Showing sample data" : "Kept in this tab only"))); el.setAttribute("aria-label", `Design preview, ${isSample() ? "showing sample data" : "kept in this tab only"}. What is real here?`); el.dataset.tip = "About this preview"; }
-  $("#more").classList.toggle("here", !DOCK.includes(route)); for (const c of chips) { c.hidden = !a || route === "focus"; if (a) { c.setAttribute("aria-label", "Focus session in progress. Open it."); c.textContent = chipText(a); } }
+  $("#more").classList.toggle("here", !DOCK.includes(route)); for (const c of chips) { c.hidden = !a || route === "focus"; if (a) { c.setAttribute("aria-label", "Focus session in progress. Open it."); c.textContent = chipText(a); } } watchTime();
 }
 wide.addEventListener("change", chrome);
 addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); if (route !== "welcome") openCapture(); } });
@@ -61,6 +63,17 @@ function entrance() {
 
 $("#skip").addEventListener("click", (e) => { e.preventDefault(); $("h1", main)?.focus(); });
 timer.whenDone((entry) => { const run = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }]; celebrate({ title: "Aligned.", text: `${plural(entry.minutes, "minute")} given to ${entry.title}.`, id: entry.id, steps: run }); });
+timer.whenTurned((was, a) => {
+  if (!a) return notice("Your Pomodoro is complete. Rest well.");
+  if (was.phase === "work" && a.phase === "long") return celebrate({ title: "Aligned.", text: `${plural(a.plan.rounds, "round")} given to ${a.title}. Now a long rest.`, id: `${a.title}-${a.endsAt}`, steps: [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }] });
+  notice(`${partName(a)}${a.pausedWith !== null ? " is ready" : ""}: ${plural(a.minutes, "minute")}.`, a.pausedWith !== null ? { action: { label: "Begin", run: timer.resume } } : {});
+});
+/** Looks at the clock once a second: the stopwatch in the navigation, days that arrive, and midnight. */
+let looked = Date.now(), shown = today();
+setInterval(() => {
+  watchTime(); const now = Date.now(), here = arrivals(state.countdowns, looked, now), typing = document.activeElement?.matches("input:not([type=checkbox], [type=radio]), textarea"); looked = now;
+  for (const c of here) notice(`${c.title} is here.`); if ((here.length || shown !== today()) && route && !typing) { shown = today(); redraw(); }
+}, 1000);
 subscribe(() => { applyLook(); if (route) redraw(); });
 addEventListener("hashchange", show);
 addEventListener("error", (e) => { if (e.filename?.includes("/assets/js/")) notice("Something slipped. Your work is still here.", { kind: "trouble" }); });

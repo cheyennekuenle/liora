@@ -3,7 +3,7 @@ import { button, choices, h, icon } from "../dom.js"; import { prefs, state } fr
 import { constellation as shape, duration, focusRun, groupTasks, itemsOn, journey, keptIn, lastDays, milestones, plural, progress, PROMPTS, RITUAL_TIMES, tasksForToday, upcomingCountdowns } from "../model.js";
 import { addDays, dayMonth, dayNumber, daysBetween, fullDate, greeting, longDate, moon, principalPhase, relativeDay, shortDate, today, weekdayShort } from "../dates.js";
 import { clip, fresh, toggleRitual, toggleStep, toggleTask } from "../actions.js"; import { findItem, openEditor } from "../editors.js"; import { captureForm } from "../capture.js"; import { moonGlyph } from "../art.js"; import { orbit, orbitKey } from "../orbit.js"; import { starMap } from "../starmap.js"; import { sampleTag } from "../about.js";
-import { countdownArch, starCheck, taskRow } from "./parts.js"; import { focusParts } from "./focus.js"; import { OPENINGS } from "./journal.js";
+import { countdownArch, starCheck, taskRow } from "./parts.js"; import { focusParts } from "./focus.js"; import { OPENINGS } from "./journal.js"; import { timersPart } from "./timers-part.js"; import { countdownParts } from "../time.js";
 
 const ui = { goal: null, day: null };
 const more = (label, to) => h("a", { class: "more", href: `#/${to}` }, label);
@@ -20,7 +20,7 @@ function overview(now, hour) {
   const a = (text, to) => h("a", { href: `#/${to}` }, text), out = [];
   if (left) out.push(a(plural(left, "star"), "tasks"), ` still to light${late ? `, ${late === 1 ? "one" : late} carried over` : ""}. `); else out.push(mine.length ? "Every star of today is lit. " : "Nothing is asked of you yet. ");
   if (meet.length) out.push(a(meet[0].title, "calendar"), meet[0].time ? ` at ${meet[0].time}${meet.length > 1 ? `, then ${plural(meet.length - 1, "more appointment")}` : ""}. ` : " today. ");
-  if (day) out.push(a(day.title, "countdowns"), n === 0 ? " is here today." : n === 1 ? " is tomorrow." : ` is ${n} days away.`);
+  if (day) out.push(a(day.title, "countdowns"), n === 0 ? " is here today." : n === 1 ? " is tomorrow." : ` is ${plural(day.time ? countdownParts(day).days : n, "day")} away.`);
   return h("p", { class: "overview" }, out);
 }
 function morning(now, hour) {
@@ -92,6 +92,6 @@ export function universeView(ctx) {
   const now = today(), t = new Date(), hour = t.getHours() + t.getMinutes() / 60, lit = fresh.take(), on = (id) => !prefs.hidden.includes(id), pair = [on("rituals") && rituals(now, lit), on("sanctuary") && sanctuary(now)].filter(Boolean);
   return h("div", { class: "universe" },
     h("div", { class: `dawn ${on("orbit") ? "" : "no-orbit"}` }, morning(now, hour), on("orbit") && orbit(now, hour, lit), h("div", { class: "bank", "aria-hidden": "true", style: flowing() }, h("i"), h("i"))),
-    on("orbit") && dayLedger(now, lit), on("constellation") && constellation(ctx, lit, shape), on("calendar") && calendar(ctx, now), on("moments") && moments(now), pair.length > 0 && h("div", { class: `pairing ${pair.length === 1 ? "alone" : ""}` }, pair), on("focus") && focusSpace(ctx, now), on("journey") && journeyPart(now),
+    on("timers") && timersPart(now), on("orbit") && dayLedger(now, lit), on("constellation") && constellation(ctx, lit, shape), on("calendar") && calendar(ctx, now), on("moments") && moments(now), pair.length > 0 && h("div", { class: `pairing ${pair.length === 1 ? "alone" : ""}` }, pair), on("focus") && focusSpace(ctx, now), on("journey") && journeyPart(now),
     h("div", { class: "closing" }, h("div", { class: "bank", "aria-hidden": "true" }), h("p", { class: "universe-end" }, h("span", {}, "That is all of it. The rest is yours."), h("a", { href: "#/settings" }, "Choose what appears here"), h("a", { href: "#/today" }, "Open the arrangeable board"))));
 }

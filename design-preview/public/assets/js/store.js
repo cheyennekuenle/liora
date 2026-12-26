@@ -2,9 +2,10 @@
 // tab closes; only look-and-feel choices use localStorage. Nothing is sent anywhere.
 import { openState, sampleState } from "./demo.js";
 import { completeState, defaultWidgets, repairWidgets, SECTIONS } from "./model.js";
+import { POMODORO, repairPlan, styleOf, tintOf } from "./time.js";
 
 const DATA = "liora.preview.day", PREFS = "liora.preview.look";
-const defaults = () => ({ theme: "elysian", motion: "auto", celebrate: true, text: "standard", welcomed: false, daySky: "elysian", nightSky: "midnight", rail: null, hidden: [], widgets: defaultWidgets() });
+const defaults = () => ({ theme: "elysian", motion: "auto", celebrate: true, text: "standard", welcomed: false, daySky: "elysian", nightSky: "midnight", rail: null, hidden: [], widgets: defaultWidgets(), pomodoro: { ...POMODORO }, focusLook: { style: "eclipse", tint: "own" }, watchLook: { style: "orbit", tint: "own" } });
 export const trouble = { storage: false, restored: false };
 
 const read = (area, key) => {
@@ -21,6 +22,8 @@ const sound = (s) => s && s.v === 1 && ["tasks", "events", "countdowns", "goals"
 const storedPrefs = read("localStorage", PREFS), storedData = read("sessionStorage", DATA);
 export const prefs = { ...defaults(), ...(storedPrefs && typeof storedPrefs === "object" ? storedPrefs : {}) };
 prefs.widgets = repairWidgets(prefs.widgets);
+prefs.pomodoro = repairPlan(prefs.pomodoro);
+for (const [k, style] of [["focusLook", "eclipse"], ["watchLook", "orbit"]]) prefs[k] = { style: styleOf(prefs[k]?.style, style), tint: tintOf(prefs[k]?.tint) };
 prefs.hidden = Array.isArray(prefs.hidden) ? prefs.hidden.filter((id) => SECTIONS.some((x) => x.id === id)) : [];
 if (storedData && !sound(storedData)) trouble.restored = true;
 export let state = sound(storedData) ? completeState(storedData) : sampleState();

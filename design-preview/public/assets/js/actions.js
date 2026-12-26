@@ -1,6 +1,6 @@
 // Everything a person can do, with the notice, undo and celebration that follow.
 import { notice } from "./dom.js"; import { state, update } from "./store.js";
-import { newId, progress, tasksForToday } from "./model.js"; import { today } from "./dates.js"; import { celebrate } from "./celebrate.js";
+import { newId, progress, tasksForToday } from "./model.js"; import { fullDate, today } from "./dates.js"; import { nextYear } from "./time.js"; import { celebrate } from "./celebrate.js";
 
 /** The item that has just been lit, so only its star animates on the next draw. */
 export const fresh = { id: null, take() { const id = this.id; this.id = null; return id; } };
@@ -47,4 +47,11 @@ export function capture(kind, { text, date, time }) {
   else save("note", { id, kind, text: title, date: now, pinned: false });
   const undo = () => update((x) => { const l = LISTS[kind]; x[l] = x[l].filter((y) => y.id !== id); });
   notice(`${{ task: "Task", note: "Note", event: "Event", idea: "Idea" }[kind]} kept: ${clip(title, 48)}`, { action: { label: "Undo", run: undo } });
+}
+/** Chooses, or stops choosing, a countdown for the top of My Universe. */
+export const togglePin = (id) => update((x) => { const c = x.countdowns.find((y) => y.id === id); if (c) c.pinned = !c.pinned; });
+/** Turns a day that has passed towards the same day in the next year still ahead. */
+export function countAgain(id) {
+  const c = state.countdowns.find((x) => x.id === id); if (!c) return; const { date, since } = c, set = (patch) => update((x) => { Object.assign(x.countdowns.find((y) => y.id === id) || {}, patch); });
+  set({ date: nextYear(c, today()), since: today() }); notice(`Counting to ${fullDate(c.date)}.`, { action: { label: "Undo", run: () => set({ date, since }) } });
 }

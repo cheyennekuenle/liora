@@ -1,5 +1,5 @@
 // Fictional demonstration data. Nobody here is real; dates are relative to the day you open it.
-import { addDays, today } from "./dates.js";
+import { addDays, today } from "./dates.js"; import { freshWatch } from "./time.js";
 
 export const PERSONA = "Ondine";
 const open = { done: false, doneOn: null, note: "", north: false, time: "" };
@@ -32,10 +32,10 @@ export function sampleState(now = today()) {
       { id: "e-dentist", title: "Dentist", date: d(9), time: "08:40", end: "09:10", place: "" }
     ],
     countdowns: [
-      { id: "c-lake", title: "The lake house", date: d(23), since: d(-38), sky: "elysian", note: "Bring the green blanket and nothing urgent." },
-      { id: "c-show", title: "First solo exhibition", date: d(61), since: d(-70), sky: "midnight", note: "Fourteen pieces. Eleven are ready." },
-      { id: "c-garden", title: "Moonflowers in bloom", date: d(118), since: d(-6), sky: "grove", note: "" },
-      { id: "c-anniv", title: "Nine years with Bram", date: d(12), since: d(-90), sky: "rosewater", note: "Book the corner table." }
+      { id: "c-lake", title: "The lake house", date: d(23), since: d(-38), sky: "elysian", occasion: "holiday", note: "Bring the green blanket and nothing urgent." },
+      { id: "c-show", title: "First solo exhibition", date: d(61), time: "18:30", since: d(-70), sky: "midnight", occasion: "milestone", style: "constellation", pinned: true, note: "Fourteen pieces. Eleven are ready." },
+      { id: "c-garden", title: "Moonflowers in bloom", date: d(118), since: d(-6), sky: "grove", occasion: "milestone", style: "orbit", note: "" },
+      { id: "c-anniv", title: "Nine years with Bram", date: d(12), time: "19:30", since: d(-90), sky: "rosewater", occasion: "appointment", style: "eclipse", tint: "rose", pinned: true, note: "Book the corner table." }
     ],
     goals: [
       { id: "g-show", title: "Hang a solo exhibition", why: "Because the work has been waiting in the dark long enough.", by: d(61),
@@ -61,7 +61,8 @@ export function sampleState(now = today()) {
       { id: "n-pears", kind: "note", text: "Ilse is bringing pears. We need a sharp cheese and something green.", date: d(-1), pinned: false },
       { id: "n-letters", kind: "idea", text: "A small book of the letters to Maren, one for each year. Grey cloth, no title on the front.", date: d(-5), pinned: false },
       { id: "n-tide", kind: "note", text: "High water at the harbour steps is about forty minutes after the printed time.", date: d(-9), pinned: false }
-    ]
+    ],
+    stopwatch: freshWatch()
   };
 }
-export const openState = () => ({ v: 1, source: "open", name: "", intention: "", tasks: [], events: [], countdowns: [], goals: [], journal: [], focus: { active: null, log: [] }, rituals: [], notes: [] });
+export const openState = () => ({ v: 1, source: "open", name: "", intention: "", tasks: [], events: [], countdowns: [], goals: [], journal: [], focus: { active: null, log: [] }, rituals: [], notes: [], stopwatch: freshWatch() });
