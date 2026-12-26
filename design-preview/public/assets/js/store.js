@@ -1,0 +1,34 @@
+// State for the design preview. What you write lives in sessionStorage and is gone when the
+// tab closes; only look-and-feel choices use localStorage. Nothing is sent anywhere.
+import { openState, sampleState } from "./demo.js";
+import { defaultWidgets, repairWidgets } from "./model.js";
+
+const DATA = "liora.preview.day", PREFS = "liora.preview.look";
+const defaults = () => ({ theme: "elysian", motion: "auto", celebrate: true, text: "standard", welcomed: false, widgets: defaultWidgets() });
+export const trouble = { storage: false, restored: false };
+
+const read = (area, key) => {
+  let raw = null;
+  try { raw = window[area].getItem(key); } catch { trouble.storage = true; return null; }
+  if (raw === null) return null;
+  try { return JSON.parse(raw); } catch { trouble.restored = true; return null; }
+};
+const write = (area, key, value) => {
+  try { window[area].setItem(key, JSON.stringify(value)); return true; } catch { trouble.storage = true; return false; }
+};
+const sound = (s) => s && s.v === 1 && ["tasks", "events", "countdowns", "goals", "journal"].every((k) => Array.isArray(s[k])) && s.focus && Array.isArray(s.focus.log);
+
+const storedPrefs = read("localStorage", PREFS), storedData = read("sessionStorage", DATA);
+export const prefs = { ...defaults(), ...(storedPrefs && typeof storedPrefs === "object" ? storedPrefs : {}) };
+prefs.widgets = repairWidgets(prefs.widgets);
+if (storedData && !sound(storedData)) trouble.restored = true;
+export let state = sound(storedData) ? storedData : sampleState();
+
+const listeners = new Set();
+export const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
+const emit = (what) => listeners.forEach((fn) => fn(what));
+
+/** `quiet` saves without redrawing, for text being typed. */
+export function update(change, { quiet = false } = {}) { change(state); write("sessionStorage", DATA, state); if (!quiet) emit("state"); }
+export function setPrefs(patch, { quiet = false } = {}) { Object.assign(prefs, patch); write("localStorage", PREFS, prefs); if (!quiet) emit("prefs"); }
+export function begin(kind) { const name = state.name; state = kind === "open" ? openState() : sampleState(); state.name = name; write("sessionStorage", DATA, state); emit("state"); }
