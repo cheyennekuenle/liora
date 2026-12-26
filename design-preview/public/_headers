@@ -1,0 +1,13 @@
+# Published with the design preview only. No outside connections are possible:
+# connect-src is limited to this origin and nothing in the design calls it.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://netlify-cdp-loader.netlify.app; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-src https://app.netlify.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://app.netlify.com https://*.netlify.com https://*.netlify.app
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Cross-Origin-Opener-Policy: same-origin
+  X-Robots-Tag: noindex, nofollow
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/sky/*
+  Cache-Control: public, max-age=86400

@@ -6,3 +6,10 @@
   # to keep the repository's source, docs and migrations from being served.
   command = "npm run check && mkdir -p dist"
   publish = "dist"
+
+# Deploy previews also publish the Liora design preview. Production and branch
+# deploys keep the settings above: an empty publish folder and the fail-closed
+# Worker on every path. Removing this block switches the design preview off.
+[context.deploy-preview]
+  command = "npm run check && npm test && mkdir -p dist && cp -R design-preview/public/. dist/"
+  functions = "design-preview/functions"
