@@ -1,0 +1,8 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build]
+  # Nothing is compiled: `check` syntax-checks the Worker source. All responses
+  # come from netlify/functions/worker.mjs, so the publish folder is left empty
+  # to keep the repository's source, docs and migrations from being served.
+  command = "npm run check && mkdir -p dist"
+  publish = "dist"
