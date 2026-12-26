@@ -44,6 +44,8 @@ test("static pages are protected and everything else still reaches the closed Wo
   assert.match(toml, /X-Robots-Tag = "noindex, nofollow"/u);
   assert.match(toml, /publish = "site"/u);
   const { default: handler, config } = await import("../netlify/functions/worker.mjs");
-  assert.deepEqual(config, { path: "/*", preferStatic: true });
+  const { config: api } = await import("../netlify/functions/owner-api.mjs");
+  const { config: pages } = await import("../netlify/functions/owner-pages.mjs");
+  assert.deepEqual(config, { path: "/*", excludedPath: [api.path, ...pages.path], preferStatic: true });
   assert.equal((await handler(new Request("https://liora.invalid/api/billing/stripe/webhook", { method: "POST" }))).status, 503);
 });

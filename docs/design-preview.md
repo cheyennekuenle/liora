@@ -1,9 +1,9 @@
 # Liora — Design preview
 
 The visual experience lives in `design-preview/` and is published by Netlify
-deploy previews only. Production and branch deploys keep their original
-settings, so every path there still returns the Worker's fail-closed 503.
-Merging this folder does not open the live site.
+deploy previews only. On the live address, only My Universe opens, and only for
+the signed-in owner (`docs/phase-4-owner.md`). Every other design page there
+still returns the Worker's fail-closed 503.
 
 - `design-preview/public/` static pages: landing, `/pricing/`, `/system/`, `/app/`
   and `/universe/`. The last two run the same app: `/app/` greets first-time visitors
