@@ -90,11 +90,11 @@ textarea.input { min-height: 6.5rem; resize: vertical; line-height: 1.55; }
 .switch input:focus-visible { border-radius: 99px; }
 
 /* The star check: an unlit ring that fills with light */
-.star { appearance: none; flex: none; width: 1.75rem; height: 1.75rem; margin: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center; background: radial-gradient(circle, transparent 0 34%, var(--edge) 36% 43%, transparent 45%); position: relative; }
+.star { appearance: none; flex: none; width: 1.75rem; height: 1.75rem; margin: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center; background: radial-gradient(circle, transparent 0 33%, var(--edge) 37% 42%, transparent 46%); position: relative; }
 .star::before { content: ""; width: .62rem; height: .62rem; border-radius: 50%; background: var(--star); transform: scale(0); transition: transform .35s var(--ease); }
 .star::after { content: ""; position: absolute; inset: .1rem; border-radius: 50%; border: 1px solid var(--star); opacity: 0; transform: scale(.5); }
 .star:hover::before { transform: scale(.45); }
-.star:checked::before { transform: scale(1); } .star:checked { background: radial-gradient(circle, transparent 0 34%, var(--star) 36% 43%, transparent 45%); }
+.star:checked::before { transform: scale(1); } .star:checked { background: radial-gradient(circle, transparent 0 33%, var(--star) 37% 42%, transparent 46%); }
 .star.lighting::after { animation: ring .8s var(--ease); } .star:focus-visible { border-radius: 50%; outline-offset: 1px; }
 @keyframes ring { 0% { opacity: .9; transform: scale(.5); } 100% { opacity: 0; transform: scale(1.7); } }
 

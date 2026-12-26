@@ -10,14 +10,16 @@
   --gold: #c5a05a; --star: #9c7424; --danger: #a02c43; --good: #37664c; --focus: #624c8c;
   --shade: 46 39 69; --orb: #fff8e6; --orb-2: #f3d9a0; --halo: 255 232 184; --umbra: #3b3159;
   --dim: 0%; --sky: url("/assets/sky/elysian.webp"); --sky-s: url("/assets/sky/elysian-s.webp");
+  --heaven: url("/assets/sky/heaven-elysian.webp"); --bank: url("/assets/sky/bank-elysian.webp");
 }
 [data-theme="midnight"] {
   color-scheme: dark;
-  --ground: #0b102c; --panel: #141a3e; --panel-2: #1d244f; --ink: #efebf7; --ink-2: #b7b4d3; --sky-ink: #f4f0fa; --sky-ink-2: #d2cfe6;
-  --line: #2b3263; --edge: #7a80b2; --accent: #cdc6f3; --fill: #ead6a6; --fill-2: #d4b878; --on-fill: #181c3c;
+  --ground: #120c2e; --panel: #1b1440; --panel-2: #271e54; --ink: #f1ecf8; --ink-2: #bdb3d6; --sky-ink: #f6f1fb; --sky-ink-2: #d9d0ea;
+  --line: #352b64; --edge: #8a7cb8; --accent: #d3c5f5; --fill: #ead6a6; --fill-2: #d4b878; --on-fill: #1c1438;
   --gold: #d6ba7c; --star: #f0d9a2; --danger: #f4a7ae; --good: #a6d8b7; --focus: #f0d9a2;
-  --shade: 3 5 20; --orb: #f8f0dc; --orb-2: #d9c69a; --halo: 233 214 176; --umbra: #10163a;
-  --dim: 26%; --sky: url("/assets/sky/midnight.webp"); --sky-s: url("/assets/sky/midnight-s.webp");
+  --shade: 6 3 20; --orb: #f8f0dc; --orb-2: #d9c69a; --halo: 233 214 176; --umbra: #1a1242;
+  --dim: 14%; --sky: url("/assets/sky/midnight.webp"); --sky-s: url("/assets/sky/midnight-s.webp");
+  --heaven: url("/assets/sky/heaven-midnight.webp"); --bank: url("/assets/sky/bank-midnight.webp");
 }
 [data-theme="rosewater"] {
   color-scheme: light;
@@ -26,6 +28,7 @@
   --gold: #c98f78; --star: #a75a3a; --danger: #a3213b; --good: #3c6549; --focus: #8a3b58;
   --shade: 67 32 47; --orb: #fff6ee; --orb-2: #f5c9b2; --halo: 255 220 200; --umbra: #5a2c40;
   --dim: 0%; --sky: url("/assets/sky/rosewater.webp"); --sky-s: url("/assets/sky/rosewater-s.webp");
+  --heaven: url("/assets/sky/heaven-rosewater.webp"); --bank: url("/assets/sky/bank-rosewater.webp");
 }
 [data-theme="grove"] {
   color-scheme: dark;
@@ -34,6 +37,7 @@
   --gold: #c9b56f; --star: #ead99a; --danger: #f2aa9f; --good: #a5d9ae; --focus: #ead99a;
   --shade: 2 12 11; --orb: #f5efcf; --orb-2: #cfc083; --halo: 227 216 164; --umbra: #0a2421;
   --dim: 36%; --sky: url("/assets/sky/grove.webp"); --sky-s: url("/assets/sky/grove-s.webp");
+  --heaven: url("/assets/sky/heaven-grove.webp"); --bank: url("/assets/sky/bank-grove.webp");
 }
 [data-theme="pearl"] {
   color-scheme: light;
@@ -42,6 +46,7 @@
   --gold: #94a3b6; --star: #56708f; --danger: #a02c43; --good: #33654f; --focus: #3a5a80;
   --shade: 35 44 58; --orb: #ffffff; --orb-2: #dde4ec; --halo: 255 255 255; --umbra: #3b475a;
   --dim: 0%; --sky: url("/assets/sky/pearl.webp"); --sky-s: url("/assets/sky/pearl-s.webp");
+  --heaven: url("/assets/sky/heaven-pearl.webp"); --bank: url("/assets/sky/bank-pearl.webp");
 }
 [data-theme="crimson"] {
   color-scheme: dark;
@@ -50,4 +55,5 @@
   --gold: #d98f63; --star: #f7c08f; --danger: #ffa29f; --good: #b1d6a8; --focus: #f7c08f;
   --shade: 8 1 3; --orb: #ffd9b0; --orb-2: #e58c55; --halo: 242 165 108; --umbra: #1c090e;
   --dim: 16%; --sky: url("/assets/sky/crimson.webp"); --sky-s: url("/assets/sky/crimson-s.webp");
+  --heaven: url("/assets/sky/heaven-crimson.webp"); --bank: url("/assets/sky/bank-crimson.webp");
 }
