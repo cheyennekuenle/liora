@@ -7,6 +7,6 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/index.mjs && node --check src/security/closed-response.mjs"
+    "check": "node --check src/index.mjs && node --check src/security/closed-response.mjs && node --check src/billing/worker.mjs"
   }
 }

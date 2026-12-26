@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your membership | Liora</title>
+  <meta name="theme-color" content="#101a33">
+  <link rel="icon" href="/assets/star.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/liora.css">
+  <script type="module" src="/assets/account.js"></script>
+</head>
+<body class="sky inner">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="stars" aria-hidden="true"></div>
+  <header class="top">
+    <a class="brand" href="/pricing">Liora</a>
+    <nav aria-label="Account"><a href="/pricing">Memberships</a></nav>
+  </header>
+  <main id="main">
+    <h1>Your membership</h1>
+    <div id="gate" class="message" role="status"><p>Loading your membership.</p></div>
+
+    <section class="sheet" aria-labelledby="current">
+      <h2 id="current">Current membership</h2>
+      <dl class="facts">
+        <div><dt>Membership</dt><dd data-field="plan">Not available</dd></div>
+        <div><dt>Status</dt><dd data-field="status">Not available</dd></div>
+        <div><dt>Billing</dt><dd data-field="billing">Not available</dd></div>
+        <div><dt data-field="date-label">Next renewal</dt><dd data-field="date">Not available</dd></div>
+      </dl>
+      <p id="explain" hidden></p>
+      <div class="actions">
+        <button class="button" type="button" data-portal="manage" disabled>Manage subscription</button>
+        <button class="quiet" type="button" data-portal="payment_method" disabled>Update payment method</button>
+        <button class="quiet" type="button" data-portal="cancel" disabled>Cancel subscription</button>
+      </div>
+      <p id="error" class="error" role="alert"></p>
+      <p class="small">These open Stripe's secure billing page. If you cancel, you keep access until the end of the period you have paid for.</p>
+    </section>
+
+    <section class="sheet" aria-labelledby="benefits">
+      <h2 id="benefits">Membership benefits</h2>
+      <p>No workspace features are open yet. They will be listed here as they open.</p>
+    </section>
+
+    <section class="sheet" aria-labelledby="history">
+      <h2 id="history">Billing history</h2>
+      <p id="history-empty">No payments to show.</p>
+      <div class="scroll" id="history-table" tabindex="0" role="region" aria-labelledby="history" hidden>
+        <table>
+          <thead><tr><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Invoice</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer><p>Liora</p></footer>
+</body>
+</html>

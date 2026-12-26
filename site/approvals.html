@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Approve memberships | Liora</title>
+  <meta name="theme-color" content="#101a33">
+  <link rel="icon" href="/assets/star.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/liora.css">
+  <script type="module" src="/assets/approvals.js"></script>
+</head>
+<body class="sky inner">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="stars" aria-hidden="true"></div>
+  <header class="top">
+    <a class="brand" href="/pricing">Liora</a>
+    <nav aria-label="Account"><a href="/pricing">Memberships</a></nav>
+  </header>
+  <main id="main">
+    <h1>Approve memberships</h1>
+    <p class="lede">Purchases with a confirmed Stripe payment. A membership opens only after you approve it here.</p>
+    <div id="gate" class="message" role="status"><p>Loading purchases.</p></div>
+    <p id="error" class="error" role="alert"></p>
+    <ul id="purchases" class="purchases"></ul>
+  </main>
+  <footer><p>Liora</p></footer>
+</body>
+</html>
