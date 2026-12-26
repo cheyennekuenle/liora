@@ -1,5 +1,5 @@
 // Pieces shared by several views.
-import { h, icon } from "../dom.js"; import { toggleTask } from "../actions.js"; import { openEditor } from "../editors.js"; import { relativeDay, daysBetween } from "../dates.js"; import { waitPhase, plural } from "../model.js"; import { moonGlyph } from "../art.js";
+import { h, icon } from "../dom.js"; export { countdownArch } from "../countdown-window.js"; import { toggleTask } from "../actions.js"; import { openEditor } from "../editors.js"; import { relativeDay } from "../dates.js"; import { plural } from "../model.js";
 
 export function starCheck({ id, checked, label, onchange, fk, fresh }) { return h("input", { type: "checkbox", class: `star ${fresh ? "lighting" : ""}`, checked, "aria-label": label, data: { fk: fk || `star-${id}` }, on: { change: onchange } }); }
 export function taskRow(t, now, { day = false, fresh = null, where = "" } = {}) {
@@ -9,9 +9,7 @@ export function taskRow(t, now, { day = false, fresh = null, where = "" } = {}) 
       h("p", { class: "meta" }, t.north && h("span", { class: "north-tag" }, icon("north"), "North star"), late && h("span", { class: "late" }, `From ${relativeDay(t.date, now).toLowerCase()}`), day && t.date && !late && h("span", {}, relativeDay(t.date, now)), h("span", {}, t.area))),
     t.time && h("time", { class: "num when" }, t.time));
 }
-export function countdownArch(c, now, { big = false, level = "h3" } = {}) {
-  const n = daysBetween(now, c.date);
-  return h("div", { class: `arch window ${big ? "big" : ""}`, "data-theme": c.sky }, moonGlyph(waitPhase(c, now), big ? 46 : 34), h("p", { class: "days num" }, n === 0 ? "Today" : String(Math.abs(n))), h("p", { class: "unit" }, n === 0 ? "it is here" : n > 0 ? (n === 1 ? "day to go" : "days to go") : (n === -1 ? "day ago" : "days ago")), h(level, {}, c.title));
-}
 export const pageHead = (title, lead, ...actions) => h("header", { class: "page-head" }, h("div", {}, h("h1", { tabindex: "-1" }, title), lead && h("p", { class: "lead" }, lead)), actions.length > 0 && h("div", { class: "row" }, actions));
 export const starsLit = (n, total) => (total ? `${n} of ${plural(total, "star")} lit` : "an open sky");
+/** Moves between the three kinds of timer from any one of them. */
+export const timerTabs = (here) => h("nav", { class: "timer-tabs", "aria-label": "Timers" }, [["countdowns", "Countdowns"], ["focus", "Focus"], ["stopwatch", "Stopwatch"]].map(([id, label]) => h("a", { href: `#/${id}`, "aria-current": id === here ? "page" : null }, icon(id), label)));

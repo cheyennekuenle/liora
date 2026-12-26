@@ -22,6 +22,19 @@ constellations, `capture.js` is Quick Capture, `about.js` holds the plain accoun
 what is real, sample or not built. The earlier widget board remains at `#/today`.
 Planner, Habits, Notes, Analytics and Settings are new pages over the same store.
 
+## Timers
+Countdowns, Focus and Stopwatch each have a place in the sidebar, lead the mobile More
+sheet, and link to one another. My Universe shows chosen countdowns under "Counting Down"
+with focus and stopwatch controls beside them.
+
+- `time.js` holds the rules and has no DOM: days and hours left, Pomodoro cycles, stopwatch.
+- `focus-timer.js` runs single sessions and Pomodoro cycles; `stopwatch.js` the stopwatch.
+- `celestial.js` draws the four styles, `looks.js` the pickers, `timers.css` the colours.
+
+Timers save moments (when something ends or began), never counted ticks. New fields are
+optional, so days saved before them load unchanged: keep it that way, and keep
+`test/design-timers.test.mjs` passing after every phase. It covers the original timer too.
+
 ## Data
 Everything added in the preview stays in the browser tab (sessionStorage) and is
 gone when it closes. Only look-and-feel choices use localStorage. Nothing is
@@ -33,5 +46,5 @@ real prices (`/pricing/` shows placeholders); then decide deliberately to publis
 by changing the production settings in `netlify.toml`.
 
 ## Validation
-`npm run check`, `npm test`. The design tests cover dates and moon phases, orbit
+`npm run check`, `npm test`. The design tests cover timers, dates and moon phases, orbit
 placement, overlapping plans, journey totals, form checks, WCAG AA contrast for all six skies, and preview isolation.

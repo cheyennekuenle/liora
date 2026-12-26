@@ -13,7 +13,7 @@ test("only deploy previews publish the design", () => {
   const [base, ...contexts] = toml.split(/^\[context\./m);
   assert.ok(!base.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n").includes("design-preview"));
   assert.equal(contexts.length, 1); assert.ok(contexts[0].startsWith("deploy-preview]"));
-  assert.match(base, /command = "npm run check && mkdir -p dist"/);
+  assert.match(base, /command = "npm run check"\n/); assert.match(base, /publish = "site"/);
 });
 test("unknown preview paths still reach the closed Worker", async () => {
   assert.deepEqual(config, { path: "/*", preferStatic: true });

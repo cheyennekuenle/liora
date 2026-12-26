@@ -1,5 +1,6 @@
 // Liora's rules: how a day becomes a constellation, how things are sorted and checked. Pure, no DOM.
 import { addDays, daysBetween, hourOf, isISO } from "./dates.js";
+import { repairWatch } from "./time.js";
 
 export const AREAS = ["Home", "Work", "Body", "People", "Craft"];
 export const WEATHERS = [
@@ -67,7 +68,7 @@ export function itemsOn(state, iso) {
     ...state.tasks.filter((t) => t.date === iso).map((t) => ({ kind: "task", id: t.id, title: t.title, time: t.time, done: t.done }))
   ].sort((a, b) => (a.kind === "countdown" ? "" : a.time || "98").localeCompare(b.kind === "countdown" ? "" : b.time || "98"));
 }
-export const upcomingCountdowns = (list, now) => list.filter((c) => c.date >= now).sort((a, b) => a.date.localeCompare(b.date));
+export const upcomingCountdowns = (list, now) => list.filter((c) => c.date >= now).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
 export const progress = (goal) => { const done = goal.steps.filter((s) => s.done).length; return { done, total: goal.steps.length, complete: goal.steps.length > 0 && done === goal.steps.length }; };
 
 export const DAY_START = 5, DAY_END = 24;
@@ -132,12 +133,13 @@ export const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many
 
 /* My Universe */
 export const SECTIONS = [
+  { id: "timers", name: "Counting Down" },
   { id: "orbit", name: "Today's Orbit" }, { id: "constellation", name: "Your Constellation" }, { id: "calendar", name: "Celestial Calendar" }, { id: "moments", name: "Moments That Matter" },
   { id: "rituals", name: "Daily Rituals" }, { id: "sanctuary", name: "The Sanctuary" }, { id: "focus", name: "Focus Space" }, { id: "journey", name: "Your Journey" }
 ];
 export const RITUAL_TIMES = [{ id: "dawn", label: "Morning" }, { id: "day", label: "Afternoon" }, { id: "dusk", label: "Evening" }];
-/** Sessions saved before rituals and notes existed gain empty lists instead of being thrown away. */
-export function completeState(s) { for (const k of ["rituals", "notes"]) if (!Array.isArray(s[k])) s[k] = []; return s; }
+/** Sessions saved before rituals, notes and the stopwatch existed gain empty ones instead of being thrown away. */
+export function completeState(s) { for (const k of ["rituals", "notes"]) if (!Array.isArray(s[k])) s[k] = []; s.stopwatch = repairWatch(s.stopwatch); return s; }
 
 /** A point on the day's circle. Midnight is at the foot, 06:00 on the left, noon at the crown. */
 export function onOrbit(hour, r) { const a = (hour / 24) * Math.PI * 2; return { x: -r * Math.sin(a), y: r * Math.cos(a) }; }
