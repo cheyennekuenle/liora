@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memberships | Liora</title>
+  <meta name="description" content="Celestial and Infinity memberships for Liora, billed monthly or annually in Canadian dollars.">
+  <meta name="theme-color" content="#101a33">
+  <link rel="icon" href="/assets/star.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/marcellus.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/liora.css">
+  <script type="module" src="/assets/pricing.js"></script>
+</head>
+<body class="sky">
+  <a class="skip" href="#main">Skip to memberships</a>
+  <div class="stars" aria-hidden="true"></div>
+  <header class="top">
+    <a class="brand" href="/pricing">Liora</a>
+    <nav aria-label="Account"><a href="/account">Member sign in</a></nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <svg class="halo" viewBox="0 0 920 240" aria-hidden="true">
+        <path class="halo-line" d="M23 240a560 560 0 0 1 874 0"/>
+        <path class="halo-line faint" d="M62 240a530 530 0 0 1 796 0"/>
+        <g id="halo-stars"></g>
+      </svg>
+      <h1>A little light in every&nbsp;day</h1>
+      <p class="lede">Choose the membership that suits you. Pay by the month, or light the whole year for about a third less.</p>
+
+      <fieldset class="toggle">
+        <legend class="visually-hidden">Billing period</legend>
+        <label><input type="radio" name="interval" value="month" checked><span>Monthly</span></label>
+        <label><input type="radio" name="interval" value="year"><span>Annual <small>save about 33%</small></span></label>
+      </fieldset>
+    </section>
+
+    <p id="notice" class="notice">Checkout has not opened yet. You can look around, and nothing here will charge you.</p>
+
+    <section class="cards" aria-label="Memberships">
+      <article class="card pearl" data-tier="celestial">
+        <svg class="emblem" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="13"/><path d="M32 3v11M32 50v11M3 32h11M50 32h11M11.500 11.500l7.800 7.800M44.700 44.700l7.800 7.800M52.500 11.500l-7.800 7.800M19.300 44.700l-7.800 7.800"/></svg>
+        <h2>Celestial</h2>
+        <p class="price"><span data-price>$9.99</span> <span class="unit">CAD per <span data-unit>month</span></span></p>
+        <p class="detail" data-detail>Renews every month until you cancel.</p>
+        <div data-action></div>
+      </article>
+
+      <article class="card night" data-tier="infinity">
+        <svg class="emblem" viewBox="0 0 96 64" aria-hidden="true"><path d="M48 32C38 16 30 12 22 12a20 20 0 0 0 0 40c8 0 16-4 26-20s18-20 26-20a20 20 0 0 1 0 40c-8 0-16-4-26-20Z"/><circle class="dot" cx="48" cy="32" r="2.500"/><circle class="dot" cx="5" cy="24" r="2"/><circle class="dot" cx="86" cy="16" r="2"/><circle class="dot" cx="70" cy="52" r="1.600"/></svg>
+        <h2>Infinity</h2>
+        <p class="price"><span data-price>$19.99</span> <span class="unit">CAD per <span data-unit>month</span></span></p>
+        <p class="detail" data-detail>Renews every month until you cancel.</p>
+        <div data-action></div>
+      </article>
+    </section>
+    <p id="change" class="visually-hidden" aria-live="polite"></p>
+
+    <section class="panel" aria-labelledby="compare">
+      <h2 id="compare">Compare memberships</h2>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="compare">
+        <table>
+          <thead><tr><td></td><th scope="col">Celestial</th><th scope="col">Infinity</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Monthly price</th><td>$9.99 CAD</td><td>$19.99 CAD</td></tr>
+            <tr><th scope="row">Annual price</th><td>$79.99 CAD</td><td>$159.99 CAD</td></tr>
+            <tr><th scope="row">Annual saving against 12 monthly payments</th><td>$39.89 CAD</td><td>$79.89 CAD</td></tr>
+            <tr><th scope="row">Card payment on Stripe</th><td>Yes</td><td>Yes</td></tr>
+            <tr><th scope="row">Cancel from your membership page</th><td>Yes</td><td>Yes</td></tr>
+            <tr><th scope="row">Workspace features open today</th><td>None yet</td><td>None yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Liora's workspace is still being built. Each feature will be listed here on the day it opens, and not before.</p>
+    </section>
+
+    <section class="panel terms" aria-labelledby="billing">
+      <h2 id="billing">How billing works</h2>
+      <dl>
+        <div><dt>Renewal</dt><dd>Your membership renews automatically at the end of each month or year, at the price shown, until you cancel.</dd></div>
+        <div><dt>Cancelling</dt><dd>Cancel at any time from your membership page. You keep access until the end of the period you have paid for.</dd></div>
+        <div><dt>Approval</dt><dd>After your payment is confirmed, Liora approves each new membership personally before it opens.</dd></div>
+        <div><dt>Refunds and disputes</dt><dd>A full refund or a payment dispute ends access straight away.</dd></div>
+        <div><dt>Payment</dt><dd>You pay on Stripe's secure checkout. Liora never sees or stores your card number. Prices are in Canadian dollars, and Stripe shows the final total before you pay.</dd></div>
+      </dl>
+      <p>Already paid? <a href="/activate">Activate your membership</a>.</p>
+    </section>
+  </main>
+  <footer><p>Liora</p></footer>
+</body>
+</html>

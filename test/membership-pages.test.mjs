@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { CHECKOUT_OPEN, PLANS } from "../site/assets/plans.js";
+
+const site = new URL("../site/", import.meta.url);
+const read = name => readFile(new URL(name, site), "utf8");
+const files = (await readdir(site, { recursive: true })).filter(name => /\.(html|js|css|svg)$/u.test(name));
+
+test("the four approved payment links are connected to the right plans", () => {
+  assert.deepEqual(PLANS, {
+    celestial: {
+      name: "Celestial",
+      month: { price: "$9.99", checkout: "https://buy.stripe.com/8x2fZh844b8V1qv4UOeZ209" },
+      year: { price: "$79.99", perMonth: "$6.67", checkout: "https://buy.stripe.com/aFabJ1gAA90N0mrcngeZ208" }
+    },
+    infinity: {
+      name: "Infinity",
+      month: { price: "$19.99", checkout: "https://buy.stripe.com/dRm8wPgAAdh36KP1ICeZ207" },
+      year: { price: "$159.99", perMonth: "$13.33", checkout: "https://buy.stripe.com/9B6dR9dooccZc59drkeZ206" }
+    }
+  });
+});
+
+// Changing this is the owner's launch decision. See docs/phase-3-billing.md.
+test("live checkout stays closed until launch is approved", () => {
+  assert.equal(CHECKOUT_OPEN, false);
+});
+
+test("published files contain no keys, storage use, inline code or card fields", async () => {
+  for (const name of files) {
+    const text = await read(name);
+    assert.doesNotMatch(text, /(?:sk|rk|pk)_(?:live|test)_|whsec_|LIORA_STRIPE/u, name);
+    assert.doesNotMatch(text, /localStorage|sessionStorage|document\.cookie|innerHTML|URLSearchParams/u, name);
+    if (name.endsWith(".html")) {
+      assert.doesNotMatch(text, /<script(?![^>]*src=)|<style|\sstyle=|\son\w+=|cc-number|cardnumber/iu, name);
+    }
+  }
+});
+
+test("static pages are protected and everything else still reaches the closed Worker", async () => {
+  const toml = await readFile(new URL("../netlify.toml", import.meta.url), "utf8");
+  assert.match(toml, /default-src 'none'; script-src 'self'/u);
+  assert.match(toml, /X-Robots-Tag = "noindex, nofollow"/u);
+  assert.match(toml, /publish = "site"/u);
+  const { default: handler, config } = await import("../netlify/functions/worker.mjs");
+  assert.deepEqual(config, { path: "/*", preferStatic: true });
+  assert.equal((await handler(new Request("https://liora.invalid/api/billing/stripe/webhook", { method: "POST" }))).status, 503);
+});
