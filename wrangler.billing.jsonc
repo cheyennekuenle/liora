@@ -1,0 +1,17 @@
+{
+  // Separate from wrangler.jsonc, which is unchanged. No route is configured.
+  // Setup steps: docs/phase-3-billing.md
+  "name": "liora-billing",
+  "main": "src/billing/worker.mjs",
+  "compatibility_date": "2025-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "LIORA_DB",
+      "database_name": "liora-productivity",
+      "database_id": "REPLACE_WITH_LIORA_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
