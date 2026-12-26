@@ -1,0 +1,22 @@
+node_modules/
+.wrangler/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.sqlite*
+*.db
+*.db-*
+private-data/
+backups/
+coverage/
+.DS_Store
+
+# Local release archives
+Liora-Phase-*.zip

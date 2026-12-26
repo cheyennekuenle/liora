@@ -1,0 +1,12 @@
+{
+  "name": "liora-productivity",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Liora private productivity workspace — Phase 1 fail-closed foundation",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/index.mjs && node --check src/security/closed-response.mjs"
+  }
+}
