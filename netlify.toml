@@ -3,7 +3,8 @@
 [build]
   # Nothing is compiled: `check` syntax-checks the source. Only the static pages
   # in site/ are published, so the repository's source, docs and migrations are
-  # not served. Every other path is answered by netlify/functions/worker.mjs.
+  # not served. Every other path is answered by netlify/functions/worker.mjs,
+  # except the owner's sign-in and My Universe (docs/phase-4-owner.md).
   command = "npm run check"
   publish = "site"
 

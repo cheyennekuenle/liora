@@ -4,4 +4,9 @@ import worker from "../../src/index.mjs";
 // published page in site/. Everything else keeps the closed response.
 export default (request) => worker.fetch(request);
 
-export const config = { path: "/*", preferStatic: true };
+// The excluded paths belong to owner-api.mjs and owner-pages.mjs beside this file.
+export const config = {
+  path: "/*",
+  excludedPath: ["/api/owner/*", "/owner", "/owner/*", "/universe", "/universe/*", "/assets/css/*", "/assets/js/*", "/assets/sky/*", "/assets/fonts/*", "/assets/favicon.svg"],
+  preferStatic: true
+};

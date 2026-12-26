@@ -63,7 +63,8 @@ The strictest reading applies until the owner decides.
    `authenticateCustomer(request, env)` to `createBillingWorker`. It must return
    a stable account ID from a verified session, after any required MFA.
 2. **Owner sign-in.** Approvals use the existing passkey and authenticator
-   session tables. Nothing can create such a session yet.
+   session tables. The owner can now sign in on Netlify (`docs/phase-4-owner.md`),
+   but this Worker reads a separate D1 database, so the two are not connected yet.
 3. **Email delivery.** Choose a provider and pass `sendClaimCode({ to, code }, env)`.
 4. **Product.** No workspace features exist to sell yet.
 5. **Legal.** Publish terms, a privacy policy and a refund policy.

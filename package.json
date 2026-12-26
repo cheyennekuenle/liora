@@ -4,9 +4,19 @@
   "private": true,
   "description": "Liora private productivity workspace — Phase 1 fail-closed foundation",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/index.mjs && node --check src/security/closed-response.mjs && node --check src/billing/worker.mjs"
+    "check": "node --check src/index.mjs && node --check src/security/closed-response.mjs && node --check src/billing/worker.mjs && node --check src/owner/netlify.mjs && node --check src/owner/worker.mjs && node --check src/owner/pages.mjs && node --check src/owner/store.mjs"
+  },
+  "dependencies": {
+    "@netlify/database": "2.0.6",
+    "@simplewebauthn/server": "14.2.1",
+    "uqr": "0.1.3"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4"
   }
 }
