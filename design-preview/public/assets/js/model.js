@@ -100,8 +100,8 @@ export function constellation(id, count) {
 /** Field checks shared by every form. Returns { field: message } for anything that needs attention. */
 export function validate(type, v) {
   const errors = {}, title = (v.title || "").trim();
-  if (!title) errors.title = { task: "Name the task first.", event: "Name the event first.", countdown: "Name the day you are counting towards.", goal: "Name the goal first." }[type];
-  else if (title.length > 120) errors.title = "Keep the name under 120 characters.";
+  if (!title) errors.title = { note: "Write something down first.", idea: "Write something down first.", ritual: "Name the ritual first.", task: "Name the task first.", event: "Name the event first.", countdown: "Name the day you are counting towards.", goal: "Name the goal first." }[type];
+  else if (title.length > 120 && type !== "note" && type !== "idea") errors.title = "Keep the name under 120 characters.";
   if (v.date && !isISO(v.date)) errors.date = "Choose a date from the calendar.";
   if ((type === "event" || type === "countdown") && !v.date) errors.date = "Choose a date.";
   if (type === "task" && v.time && !v.date) errors.date = "Choose a date to go with the time.";
@@ -129,3 +129,55 @@ export function waitPhase(c, now) {
 }
 export const clock = (seconds) => { const s = Math.max(0, Math.ceil(seconds)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
 export const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+
+/* My Universe */
+export const SECTIONS = [
+  { id: "orbit", name: "Today's Orbit" }, { id: "constellation", name: "Your Constellation" }, { id: "calendar", name: "Celestial Calendar" }, { id: "moments", name: "Moments That Matter" },
+  { id: "rituals", name: "Daily Rituals" }, { id: "sanctuary", name: "The Sanctuary" }, { id: "focus", name: "Focus Space" }, { id: "journey", name: "Your Journey" }
+];
+export const RITUAL_TIMES = [{ id: "dawn", label: "Morning" }, { id: "day", label: "Afternoon" }, { id: "dusk", label: "Evening" }];
+/** Sessions saved before rituals and notes existed gain empty lists instead of being thrown away. */
+export function completeState(s) { for (const k of ["rituals", "notes"]) if (!Array.isArray(s[k])) s[k] = []; return s; }
+
+/** A point on the day's circle. Midnight is at the foot, 06:00 on the left, noon at the crown. */
+export function onOrbit(hour, r) { const a = (hour / 24) * Math.PI * 2; return { x: -r * Math.sin(a), y: r * Math.cos(a) }; }
+export const RINGS = { priority: 142, task: 206, event: 268 };
+/** Hours on one ring, eased apart until neighbours are at least `gap` apart around the circle. */
+export function spread(hours, gap) {
+  const order = hours.map((h, i) => ({ h, i })).sort((a, b) => a.h - b.h), n = order.length, room = Math.min(gap, 24 / Math.max(1, n));
+  const first = order[0]?.h; if (n * gap > 20) order.forEach((o, k) => { o.h = first + k * 24 / n; }); // a full ring is shared evenly
+  else if (n > 1) for (let pass = 0; pass < 600; pass++) {
+    let moved = false;
+    for (let k = 0; k < n; k++) { const a = order[k], b = order[(k + 1) % n], d = b.h - a.h + (k === n - 1 ? 24 : 0); if (d < room - 1e-4) { const push = (room - d) / 2 + 1e-5; a.h -= push; b.h += push; moved = true; } }
+    if (!moved) break;
+  }
+  const out = []; for (const { h, i } of order) out[i] = (h + 24) % 24; return out;
+}
+/** Everything circling today: priorities nearest, then tasks, then appointments. */
+export function orbitBodies(state, now) {
+  const tasks = tasksForToday(state.tasks, now), hours = new Map(placeDay(tasks).map((p) => [p.id, p.hour]));
+  const all = [...tasks.map((t) => ({ id: t.id, kind: t.north ? "priority" : "task", title: t.title, time: t.time, done: t.done, hour: t.time ? hourOf(t.time) : hours.get(t.id) })),
+    ...state.events.filter((e) => e.date === now).map((e) => ({ id: e.id, kind: "event", title: e.title, time: e.time, end: e.end, place: e.place, done: false, hour: e.time ? hourOf(e.time) : 12 }))];
+  for (const kind of Object.keys(RINGS)) { const mine = all.filter((b) => b.kind === kind), eased = spread(mine.map((b) => b.hour), 24 * 46 / (2 * Math.PI * RINGS[kind])); mine.forEach((b, i) => Object.assign(b, onOrbit(eased[i], RINGS[kind]), { at: eased[i] })); }
+  return all.sort((a, b) => a.hour - b.hour);
+}
+/** The next thing asked of today: something still ahead, otherwise the first thing left unlit. */
+export function nextBody(bodies, hour) { return bodies.find((b) => !b.done && b.time && b.hour >= hour) || bodies.find((b) => !b.done && b.kind !== "event") || null; }
+
+export const lastDays = (now, n) => Array.from({ length: n }, (_, i) => addDays(now, i - n + 1));
+export const keptIn = (ritual, days) => days.filter((d) => ritual.kept.includes(d)).length;
+export function milestones(goals) { return goals.flatMap((g) => g.steps.filter((x) => x.done && x.doneOn).map((x) => ({ id: `${g.id}-${x.id}`, title: x.title, goal: g.title, date: x.doneOn }))).sort((a, b) => a.date.localeCompare(b.date)); }
+/** What the last `n` days hold, counted from what is actually in this tab. */
+export function journey(state, now, n = 30) {
+  const from = addDays(now, 1 - n), within = (d) => !!d && d >= from && d <= now;
+  return { stars: milestones(state.goals).filter((m) => within(m.date)).length, tasks: state.tasks.filter((t) => t.done && within(t.doneOn)).length, minutes: state.focus.log.filter((l) => within(l.date)).reduce((a, l) => a + l.minutes, 0),
+    rituals: state.rituals.reduce((a, r) => a + r.kept.filter(within).length, 0), pages: state.journal.filter((j) => within(j.date) && j.text.trim()).length };
+}
+export const duration = (minutes) => { const h = Math.floor(minutes / 60), m = minutes % 60; return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`; };
+/** Side-by-side lanes for things that overlap on a timeline. */
+export function lanes(items) {
+  const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end), out = []; let group = [], until = -1;
+  const settle = () => { const of = Math.max(0, ...group.map((g) => g.lane)) + 1; for (const g of group) out.push({ ...g, of }); group = []; };
+  for (const it of sorted) { if (it.start >= until) { settle(); until = -1; } let lane = 0; while (group.some((g) => g.lane === lane && g.end > it.start)) lane++; group.push({ ...it, lane }); until = Math.max(until, it.end); }
+  settle(); return out;
+}

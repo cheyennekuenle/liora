@@ -5,12 +5,22 @@ deploy previews only. Production and branch deploys keep their original
 settings, so every path there still returns the Worker's fail-closed 503.
 Merging this folder does not open the live site.
 
-- `design-preview/public/` static pages: landing, `/pricing/`, `/system/`, `/app/`.
+- `design-preview/public/` static pages: landing, `/pricing/`, `/system/`, `/app/`
+  and `/universe/`. The last two run the same app: `/app/` greets first-time visitors
+  with the welcome, `/universe/` opens My Universe directly.
 - `design-preview/functions/worker.mjs` serves static files first and passes
   every other path to the unchanged Worker.
-- `tools/skies/` the shader that pre-rendered the six sky images. Not published.
+- `tools/skies/` the shaders that pre-rendered the six skies (`render.html`) and the
+  larger My Universe cloudscapes (`heaven.html`). Not published.
 
 There are no dependencies and no build step beyond a file copy.
+
+## My Universe
+The home page, in `assets/js/views/universe.js`, is one continuous descent rather than a
+grid of cards. `orbit.js` draws the day as a 24-hour ring, `starmap.js` draws touchable
+constellations, `capture.js` is Quick Capture, `about.js` holds the plain account of
+what is real, sample or not built. The earlier widget board remains at `#/today`.
+Planner, Habits, Notes, Analytics and Settings are new pages over the same store.
 
 ## Data
 Everything added in the preview stays in the browser tab (sessionStorage) and is
@@ -23,5 +33,5 @@ real prices (`/pricing/` shows placeholders); then decide deliberately to publis
 by changing the production settings in `netlify.toml`.
 
 ## Validation
-`npm run check`, `npm test`. The design tests cover dates and moon phases, form
-checks, WCAG AA contrast for all six skies, and preview isolation.
+`npm run check`, `npm test`. The design tests cover dates and moon phases, orbit
+placement, overlapping plans, journey totals, form checks, WCAG AA contrast for all six skies, and preview isolation.

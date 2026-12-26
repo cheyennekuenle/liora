@@ -1,10 +1,10 @@
 // State for the design preview. What you write lives in sessionStorage and is gone when the
 // tab closes; only look-and-feel choices use localStorage. Nothing is sent anywhere.
 import { openState, sampleState } from "./demo.js";
-import { defaultWidgets, repairWidgets } from "./model.js";
+import { completeState, defaultWidgets, repairWidgets, SECTIONS } from "./model.js";
 
 const DATA = "liora.preview.day", PREFS = "liora.preview.look";
-const defaults = () => ({ theme: "elysian", motion: "auto", celebrate: true, text: "standard", welcomed: false, widgets: defaultWidgets() });
+const defaults = () => ({ theme: "elysian", motion: "auto", celebrate: true, text: "standard", welcomed: false, daySky: "elysian", nightSky: "midnight", rail: null, hidden: [], widgets: defaultWidgets() });
 export const trouble = { storage: false, restored: false };
 
 const read = (area, key) => {
@@ -21,8 +21,9 @@ const sound = (s) => s && s.v === 1 && ["tasks", "events", "countdowns", "goals"
 const storedPrefs = read("localStorage", PREFS), storedData = read("sessionStorage", DATA);
 export const prefs = { ...defaults(), ...(storedPrefs && typeof storedPrefs === "object" ? storedPrefs : {}) };
 prefs.widgets = repairWidgets(prefs.widgets);
+prefs.hidden = Array.isArray(prefs.hidden) ? prefs.hidden.filter((id) => SECTIONS.some((x) => x.id === id)) : [];
 if (storedData && !sound(storedData)) trouble.restored = true;
-export let state = sound(storedData) ? storedData : sampleState();
+export let state = sound(storedData) ? completeState(storedData) : sampleState();
 
 const listeners = new Set();
 export const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };

@@ -1,13 +1,16 @@
 // The sanctuary shell: routes, navigation, redraws that keep your place, and calm failure.
-import { $, button, empty, h, icon, iconButton, mark, notice, openDialog } from "./dom.js"; import { prefs, state, subscribe, trouble } from "./store.js"; import { applyLook } from "./themes.js"; import { nav } from "./actions.js"; import { openAdd } from "./editors.js"; import { openAppearance } from "./appearance.js"; import * as timer from "./focus-timer.js"; import { clock, plural } from "./model.js"; import { celebrate } from "./celebrate.js"; import { scene } from "./art.js";
+import { $, announce, button, empty, h, icon, mark, notice, openDialog, still } from "./dom.js"; import { prefs, setPrefs, state, subscribe, trouble } from "./store.js"; import { applyLook, flipSky, isDark, themeName } from "./themes.js"; import { nav } from "./actions.js"; import { openCapture } from "./capture.js"; import { isSample, openAbout } from "./about.js"; import * as timer from "./focus-timer.js"; import { clock, plural } from "./model.js"; import { celebrate } from "./celebrate.js"; import { scene } from "./art.js";
 import { todayView } from "./views/today.js"; import { calendarView } from "./views/calendar.js"; import { tasksView } from "./views/tasks.js"; import { journalView } from "./views/journal.js"; import { focusView } from "./views/focus.js"; import { goalsView } from "./views/goals.js"; import { countdownsView } from "./views/countdowns.js"; import { shareView } from "./views/share.js"; import { welcomeView } from "./views/welcome.js";
-const ROUTES = { today: ["Today", todayView], calendar: ["Calendar", calendarView], tasks: ["Tasks", tasksView], journal: ["Journal", journalView], focus: ["Focus", focusView], goals: ["Goals", goalsView], countdowns: ["Countdowns", countdownsView], share: ["Share cards", shareView], welcome: ["Welcome", welcomeView] };
-const MAIN = ["today", "calendar", "tasks", "journal", "focus", "goals", "countdowns"], DOCK = ["today", "calendar", "tasks", "journal"];
-const main = $("#main"), bar = $("#bar"), dock = $("#dock"); let route = null, query = new URLSearchParams();
+import { universeView } from "./views/universe.js"; import { plannerView } from "./views/planner.js"; import { habitsView } from "./views/habits.js"; import { notesView } from "./views/notes.js"; import { analyticsView } from "./views/analytics.js"; import { settingsView } from "./views/settings.js";
+const ROUTES = { universe: ["My Universe", universeView], planner: ["Planner", plannerView], calendar: ["Calendar", calendarView], tasks: ["Tasks", tasksView], goals: ["Goals", goalsView], habits: ["Habits", habitsView], journal: ["Journal", journalView], notes: ["Notes", notesView], focus: ["Focus", focusView], analytics: ["Analytics", analyticsView], settings: ["Settings", settingsView],
+  today: ["The board", todayView], countdowns: ["Countdowns", countdownsView], share: ["Share cards", shareView], welcome: ["Welcome", welcomeView] };
+const GROUPS = [["universe"], ["planner", "calendar", "tasks", "goals", "habits"], ["journal", "notes", "focus"], ["analytics", "settings"]], DOCK = ["universe", "planner", "journal"];
+const LINES = { calendar: "The month and its moons", tasks: "Everything waiting to be lit", goals: "Larger hopes, star by star", habits: "Small things, returned to", notes: "Loose leaves and first sparks", focus: "One thing, unhurried", analytics: "A look back, without a score", settings: "Sky, comfort and preview data", countdowns: "Days to look forward to", today: "Your arrangeable widgets", share: "Cards to send someone" };
+const main = $("#main"), bar = $("#bar"), dock = $("#dock"), rail = $("#rail"), door = document.body.dataset.door; let route = null, query = new URLSearchParams();
 nav.go = (to) => { const hash = `#/${to}`; if (location.hash === hash) show(); else location.hash = hash; };
 
-function lost() { return h("div", { class: "view" }, h("div", { class: "panel" }, empty({ scene: scene("lost"), level: "h1", title: "That page drifted off", text: "The address does not match anywhere in Liora.", action: h("a", { class: "btn gold", href: "#/today" }, "Return to today") }))); }
-function failed(error) { console.error(error); return h("div", { class: "view" }, h("div", { class: "panel" }, empty({ scene: scene("lost"), level: "h1", title: "A cloud passed over", text: "This page could not be drawn. What you have added is still here.", action: h("div", { class: "row" }, button("Try again", "gold", () => redraw()), h("a", { class: "btn line", href: "#/today" }, "Return to today")) }))); }
+function lost() { return h("div", { class: "view" }, h("div", { class: "panel" }, empty({ scene: scene("lost"), level: "h1", title: "That page drifted off", text: "The address does not match anywhere in Liora.", action: h("a", { class: "btn gold", href: "#/universe" }, "Return to My Universe") }))); }
+function failed(error) { console.error(error); return h("div", { class: "view" }, h("div", { class: "panel" }, empty({ scene: scene("lost"), level: "h1", title: "A cloud passed over", text: "This page could not be drawn. What you have added is still here.", action: h("div", { class: "row" }, button("Try again", "gold", () => redraw()), h("a", { class: "btn line", href: "#/universe" }, "Return to My Universe")) }))); }
 const ctx = { get query() { return query; }, redraw: (fk) => redraw(fk), after: (fn) => requestAnimationFrame(fn) };
 
 /** Rebuild the current page while keeping scroll, focus and caret where they were. */
@@ -18,27 +21,49 @@ function redraw(fk) {
   if (key || inside) { const to = key && $(`[data-fk="${CSS.escape(key)}"]`, main); (to || $("h1", main))?.focus({ preventScroll: true }); if (to && caret !== null && to.type === "text") to.setSelectionRange(caret, caret); }
 }
 function show() {
-  const [path, q] = location.hash.replace(/^#\/?/, "").split("?"); query = new URLSearchParams(q); let to = path || "today"; if (!prefs.welcomed && to !== "welcome") to = "welcome"; const first = route === null; route = to;
+  const [path, q] = location.hash.replace(/^#\/?/, "").split("?"); query = new URLSearchParams(q); let to = path || "universe"; if (!prefs.welcomed && !door && to !== "welcome") to = "welcome"; const first = route === null; route = to;
   document.body.dataset.route = ROUTES[to] ? to : "lost"; document.title = `${ROUTES[to]?.[0] || "Not found"} · Liora`; main.classList.remove("arriving"); void main.offsetWidth; main.classList.add("arriving"); setTimeout(() => main.classList.remove("arriving"), 1400);
   scrollTo(0, 0); redraw(); if (!first) { const title = $("h1", main); if (title && !main.contains(document.activeElement)) title.focus({ preventScroll: true }); }
 }
-const chip = h("a", { class: "session-chip num", href: "#/focus", hidden: true });
-timer.watch((a) => { chip.hidden = false; const left = clock(timer.remaining(a)); chip.textContent = a.pausedWith !== null ? `${left} paused` : left; });
+const chips = [0, 1].map(() => h("a", { class: "session-chip num", href: "#/focus", hidden: true }));
+const chipText = (a) => { const left = clock(timer.remaining(a)); return a.pausedWith !== null ? `${left} paused` : left; };
+timer.watch((a) => { for (const c of chips) { c.hidden = route === "focus"; c.textContent = chipText(a); } });
+
+/* Sidebar, compact bar and dock */
+const wide = matchMedia("(min-width: 1280px)"), railOpen = () => prefs.rail === "open" || (prefs.rail !== "closed" && wide.matches);
+const link = (id, label = ROUTES[id][0]) => h("a", { href: `#/${id}`, data: { to: id, tip: label } }, icon(id), h("span", {}, label));
+const skySwitch = (cls) => h("button", { type: "button", class: `sky-switch ${cls}`, on: { click: () => announce(`${themeName(flipSky())} sky`) } });
+const previewLabel = (cls) => h("button", { type: "button", class: `preview-label ${cls}`, on: { click: openAbout } });
+const railToggle = h("button", { type: "button", class: "btn icon rail-toggle", on: { click: () => setPrefs({ rail: railOpen() ? "closed" : "open" }) } }, icon("rail"));
+rail.append(h("div", { class: "rail-top" }, h("a", { class: "mark", href: "#/universe", "aria-label": "Liora, My Universe" }, mark(), h("span", {}, "Liora")), railToggle),
+  h("button", { type: "button", class: "rail-capture", "aria-keyshortcuts": "Control+K Meta+K", data: { tip: "Quick Capture" }, on: { click: openCapture } }, icon("plus"), h("span", {}, "Quick Capture")),
+  h("nav", { "aria-label": "Main" }, GROUPS.map((g) => h("ul", {}, g.map((id) => h("li", {}, link(id)))))), h("div", { class: "rail-foot" }, chips[0], skySwitch("in-rail"), previewLabel("in-rail")));
+bar.append(h("a", { class: "mark", href: "#/universe", "aria-label": "Liora, My Universe" }, mark(), h("span", {}, "Liora")), h("div", { class: "bar-tools" }, chips[1], previewLabel("in-bar"), skySwitch("btn icon")));
+const moreSheet = () => openDialog("Everywhere in Liora", (close) => h("nav", { class: "add-list", "aria-label": "More" }, ["calendar", "tasks", "goals", "habits", "notes", "focus", "analytics", "settings", "countdowns", "today", "share"].map((id) => h("a", { class: "add-row", href: `#/${id}`, "aria-current": route === id ? "page" : null, on: { click: close } }, icon(id), h("span", {}, h("strong", {}, ROUTES[id][0]), h("span", { class: "hint" }, LINES[id])), icon("right")))));
+dock.append(link("universe", "Universe"), link("planner"), h("button", { type: "button", class: "dock-add", "aria-label": "Quick Capture", on: { click: openCapture } }, icon("plus")), link("journal"), h("button", { type: "button", id: "more", on: { click: moreSheet } }, icon("more"), h("span", {}, "More")));
+$("#foot").append(h("p", {}, "Design preview. What you add stays in this tab until you close it."), h("p", {}, h("a", { href: "#/countdowns" }, "Countdowns"), h("a", { href: "#/share" }, "Share cards"), h("a", { href: "/system/" }, "Design system"), h("a", { href: "/" }, "Liora's front page")));
 function chrome() {
-  const plain = route === "welcome"; bar.hidden = dock.hidden = $("#foot").hidden = plain; const here = (id) => (route === id ? "page" : null);
-  for (const a of document.querySelectorAll("[data-to]")) { const c = here(a.dataset.to); if (c) a.setAttribute("aria-current", c); else a.removeAttribute("aria-current"); }
-  $("#more")?.classList.toggle("here", !DOCK.includes(route)); const a = state.focus.active; chip.hidden = !a || route === "focus"; if (a) { chip.setAttribute("aria-label", "Focus session in progress. Open it."); chip.textContent = clock(timer.remaining(a)) + (a.pausedWith !== null ? " paused" : ""); }
+  const plain = route === "welcome", open = railOpen(), dark = isDark(), a = state.focus.active; rail.hidden = bar.hidden = dock.hidden = $("#foot").hidden = plain; document.body.dataset.rail = open ? "open" : "closed";
+  for (const el of document.querySelectorAll("[data-to]")) { if (el.dataset.to === route) el.setAttribute("aria-current", "page"); else el.removeAttribute("aria-current"); }
+  railToggle.setAttribute("aria-expanded", String(open)); railToggle.setAttribute("aria-label", open ? "Collapse the sidebar" : "Expand the sidebar"); railToggle.title = open ? "Collapse" : "Expand";
+  for (const el of document.querySelectorAll(".sky-switch")) { const label = dark ? "Day sky" : "Night sky"; el.replaceChildren(icon(dark ? "sun" : "appearance"), h("span", {}, label)); el.setAttribute("aria-label", dark ? "Switch to the light, day sky" : "Switch to the dark, night sky"); el.dataset.tip = label; }
+  for (const el of document.querySelectorAll(".preview-label")) { el.replaceChildren(h("i", { "aria-hidden": "true" }), h("span", {}, "Design preview", h("small", {}, isSample() ? "Showing sample data" : "Kept in this tab only"))); el.setAttribute("aria-label", `Design preview, ${isSample() ? "showing sample data" : "kept in this tab only"}. What is real here?`); el.dataset.tip = "About this preview"; }
+  $("#more").classList.toggle("here", !DOCK.includes(route)); for (const c of chips) { c.hidden = !a || route === "focus"; if (a) { c.setAttribute("aria-label", "Focus session in progress. Open it."); c.textContent = chipText(a); } }
 }
-const link = (id, withIcon) => h("a", { href: `#/${id}`, data: { to: id } }, withIcon && icon(id), h("span", {}, ROUTES[id][0]));
-bar.append(h("a", { class: "mark", href: "/", "aria-label": "Liora, home" }, mark(), h("span", {}, "Liora")), h("nav", { class: "bar-nav", "aria-label": "Main" }, MAIN.map((id) => link(id))), h("div", { class: "bar-tools" }, chip, iconButton("Add", "plus", openAdd, { data: { fk: "bar-add" } }), iconButton("Your sanctuary: sky, motion and preview settings", "appearance", openAppearance, { data: { fk: "bar-look" } })));
-dock.append(...DOCK.map((id) => link(id, true)), h("button", { type: "button", id: "more", on: { click: () => openDialog("More", (close) => h("nav", { class: "add-list", "aria-label": "More" }, [["focus", "One thing, unhurried"], ["goals", "Larger hopes, star by star"], ["countdowns", "Days to look forward to"], ["share", "Cards to send someone"]].map(([id, line]) => h("a", { class: "add-row", href: `#/${id}`, on: { click: close } }, icon(id), h("span", {}, h("strong", {}, ROUTES[id][0]), h("span", { class: "hint" }, line)), icon("right"))))) } }, icon("more"), h("span", {}, "More")));
-$("#foot").append(h("p", {}, "Design preview with fictional sample data. What you add stays in this tab until you close it."), h("p", {}, h("a", { href: "#/share" }, "Share cards"), h("a", { href: "/system/" }, "Design system"), h("a", { href: "/pricing/" }, "Memberships")));
+wide.addEventListener("change", chrome);
+addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); if (route !== "welcome") openCapture(); } });
+
+/** Once per visit, the clouds part. Never blocks a click, and never plays when motion is still. */
+function entrance() {
+  try { if (sessionStorage.getItem("liora.preview.entered")) return; sessionStorage.setItem("liora.preview.entered", "1"); } catch { return; }
+  if (still() || route !== "universe") return; const veil = h("div", { class: "entrance", "aria-hidden": "true" }, h("i"), h("i"), h("i")); document.body.append(veil); setTimeout(() => veil.remove(), 3600);
+}
 
 $("#skip").addEventListener("click", (e) => { e.preventDefault(); $("h1", main)?.focus(); });
 timer.whenDone((entry) => { const run = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }]; celebrate({ title: "Aligned.", text: `${plural(entry.minutes, "minute")} given to ${entry.title}.`, id: entry.id, steps: run }); });
 subscribe(() => { applyLook(); if (route) redraw(); });
 addEventListener("hashchange", show);
 addEventListener("error", (e) => { if (e.filename?.includes("/assets/js/")) notice("Something slipped. Your work is still here.", { kind: "trouble" }); });
-applyLook(); show(); timer.run();
+applyLook(); show(); entrance(); timer.run();
 if (trouble.storage) notice("This browser is not letting Liora keep anything, so changes will vanish on reload.", { kind: "trouble" }); else if (trouble.restored) notice("Your last session could not be read, so the sample day is back.", { kind: "trouble" });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) timer.run(); });

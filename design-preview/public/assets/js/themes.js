@@ -1,9 +1,15 @@
-import { h } from "./dom.js"; import { prefs, setPrefs } from "./store.js";
+import { h, still } from "./dom.js"; import { prefs, setPrefs } from "./store.js";
 export const THEMES = [
-  { id: "elysian", name: "Elysian", line: "Ivory cloud, lavender air, champagne light" }, { id: "midnight", name: "Midnight Reverie", line: "Indigo hours under a patient moon" },
+  { id: "elysian", name: "Elysian", line: "Ivory cloud, lavender air, champagne light" }, { id: "midnight", name: "Midnight Reverie", line: "Violet hours under a patient moon" },
   { id: "rosewater", name: "Rosewater", line: "Petal dusk with a rose-gold horizon" }, { id: "grove", name: "Enchanted Grove", line: "Deep green quiet and old gold" },
   { id: "pearl", name: "Moonlit Pearl", line: "Moonstone, silver and clear air" }, { id: "crimson", name: "Crimson Eclipse", line: "Ember light behind a dark moon" }
 ];
+const DARK = ["midnight", "grove", "crimson"];
+export const isDark = (id = prefs.theme) => DARK.includes(id);
+/** Runs a change of sky as one slow dissolve where the browser can, or at once where it cannot. */
+export function dissolve(change) { if (still() || !document.startViewTransition) return change(); document.startViewTransition(change).finished.catch(() => {}); }
+/** Day to night and back. Returns to whichever light or dark sky was chosen last. */
+export function flipSky() { const dark = isDark(), to = dark ? prefs.daySky : prefs.nightSky; dissolve(() => setPrefs({ theme: to, [dark ? "nightSky" : "daySky"]: prefs.theme })); return to; }
 export const themeName = (id) => THEMES.find((t) => t.id === id)?.name;
 export function applyLook() {
   const root = document.documentElement; root.dataset.theme = prefs.theme; root.dataset.text = prefs.text;

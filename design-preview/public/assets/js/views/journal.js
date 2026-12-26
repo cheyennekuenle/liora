@@ -2,8 +2,11 @@ import { $, announce, button, choices, empty, h, icon } from "../dom.js"; import
 const ui = { id: null, search: "", prompt: null };
 const words = (t) => (t.trim().match(/\S+/g) || []).length;
 function write() { const now = today(), have = state.journal.find((j) => j.date === now); if (have) { ui.id = have.id; return; } const d = new Date(), id = newId(); ui.id = id; update((x) => { x.journal.unshift({ id, date: now, time: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`, weather: "soft", text: "" }); }, { quiet: true }); }
+export const OPENINGS = [{ id: "thanks", label: "Three good things", hint: "Name what was kind today", line: "Three good things about today:\n" }, { id: "release", label: "Set something down", hint: "Leave a worry on the page", line: "Tonight I am setting down " }, { id: "letter", label: "A letter to later", hint: "Write to yourself, a year on", line: "Dear me, a year from now,\n" }];
+/** Adds an opening line to today's page, once, below anything already written. */
+function begin(line) { update((x) => { const p = x.journal.find((j) => j.id === ui.id); if (!p.text.includes(line.trim())) p.text = p.text.trim() ? `${p.text.trimEnd()}\n\n${line}` : line; }, { quiet: true }); }
 export function journalView(ctx) {
-  const now = today(); if (ctx.query.has("new")) { ctx.query.delete("new"); write(); ctx.after(() => $("#page-text")?.focus({ preventScroll: true })); }
+  const now = today(); if (ctx.query.has("new")) { ctx.query.delete("new"); write(); const opening = OPENINGS.find((o) => o.id === ctx.query.get("open")); if (opening) begin(opening.line); ctx.query.delete("open"); ctx.after(() => { const t = $("#page-text"); t?.focus({ preventScroll: true }); t?.setSelectionRange(t.value.length, t.value.length); }); }
   const all = [...state.journal].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)), page = all.find((j) => j.id === ui.id) || all[0]; if (page) ui.id = page.id; ui.prompt ??= daysBetween("2025-01-01", now) % PROMPTS.length;
   const rows = h("div", { class: "pages-list" }), first = (j) => j.text.trim().split("\n")[0].slice(0, 90) || "An open page";
   const list = () => { const q = ui.search.trim().toLowerCase(), found = all.filter((j) => !q || j.text.toLowerCase().includes(q)); let month = "";
