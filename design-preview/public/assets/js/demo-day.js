@@ -1,0 +1,14 @@
+// The landing page's playable day. Same star checks and arc as the app, with its own throwaway state.
+import { announce, button, h } from "./dom.js"; import { dayArc } from "./art.js"; import { celebrate } from "./celebrate.js"; import { today } from "./dates.js";
+const DAY = [["d-orchids", "Water the orchids", "08:00", true], ["d-letter", "Finish the letter to Maren", "10:30"], ["d-proofs", "Return the catalogue proofs", "14:00"], ["d-walk", "Walk to the harbour and back", "17:30"], ["d-supper", "Set the table for six", "20:15"]];
+export function demoDay() {
+  const make = () => DAY.map(([id, title, time, done]) => ({ id, title, time, done: !!done })); let tasks = make(), hour = 9.5;
+  const arc = dayArc(tasks, { hour, iso: today(), height: 380 }), say = h("p", { class: "lead", "aria-live": "off" }), rows = h("ul", { class: "demo-list" });
+  const line = () => { const n = tasks.filter((t) => t.done).length; say.textContent = n === 5 ? "Five of five. The day has a shape, and it is yours." : n === 1 ? "One star lit. Light another to join them." : n === 0 ? "An unlit sky. Begin anywhere." : `${n} of 5 stars, joined in the order of the day.`; };
+  const light = (t, on, box) => { t.done = on; arc.change({ tasks, hour, fresh: on ? t.id : null }); line(); if (box) { box.classList.toggle("lighting", on); box.closest("li").classList.toggle("done", on); } announce(say.textContent); if (on && tasks.every((x) => x.done)) setTimeout(() => celebrate({ title: "The day is aligned.", text: "Every star is lit.", id: "demo", steps: tasks }), 900); };
+  const list = () => rows.replaceChildren(...tasks.map((t) => h("li", { class: t.done ? "done" : "" }, h("label", {}, h("input", { type: "checkbox", class: "star", checked: t.done, on: { change: (e) => light(t, e.target.checked, e.target) } }), h("span", {}, t.title), h("time", { class: "num" }, t.time)))));
+  const label = (v) => `${String(Math.floor(v)).padStart(2, "0")}:${v % 1 ? "30" : "00"}`, now = h("output", { class: "num", for: "demo-hour" }, label(hour));
+  const slider = h("input", { type: "range", class: "range", id: "demo-hour", min: 5, max: 24, step: .5, value: hour, "aria-valuetext": label(hour), on: { input: (e) => { hour = Number(e.target.value); now.textContent = label(hour); e.target.setAttribute("aria-valuetext", label(hour)); arc.change({ tasks, hour }); } } });
+  list(); line();
+  return h("div", { class: "demo" }, arc, h("div", { class: "demo-hour" }, h("label", { for: "demo-hour" }, "Move through the day"), slider, now), h("div", { class: "demo-below" }, h("div", { class: "panel" }, rows), h("div", { class: "stack" }, say, button("Begin again", "line", () => { tasks = make(); list(); line(); arc.change({ tasks, hour }); announce("The day begins again."); }), h("p", { class: "hint" }, "Ondine and Ondine's day are invented for this demonstration."))));
+}
