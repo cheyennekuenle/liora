@@ -15,7 +15,7 @@ are unchanged. Nothing is deployed to Cloudflare.
 
 | Switch | Where | Current value |
 | --- | --- | --- |
-| Checkout buttons | `CHECKOUT_OPEN` in `site/assets/plans.js` | `false` |
+| Checkout buttons | `CHECKOUT_OPEN` in `site/assets/plans.js` | `true`, opened by the owner on 2026-12-27 |
 | Sign-in link | `SIGN_IN_URL` in `site/assets/plans.js` | `null` |
 | Customer sign-in | `authenticateCustomer` in `src/billing/worker.mjs` | refuses everyone |
 | Code emails | `sendClaimCode` in `src/billing/worker.mjs` | not connected |

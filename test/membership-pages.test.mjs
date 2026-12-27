@@ -23,8 +23,14 @@ test("the four approved payment links are connected to the right plans", () => {
 });
 
 // Changing this is the owner's launch decision. See docs/phase-3-billing.md.
-test("live checkout stays closed until launch is approved", () => {
-  assert.equal(CHECKOUT_OPEN, false);
+test("live checkout is open, as the owner approved on 2026-12-27", () => {
+  assert.equal(CHECKOUT_OPEN, true);
+});
+
+test("the front page leads to joining and to memberships", async () => {
+  const page = await read("index.html");
+  assert.match(page, /href="\/members\/">Create an account</u);
+  assert.match(page, /href="\/pricing">See memberships</u);
 });
 
 test("published files contain no keys, storage use, inline code or card fields", async () => {

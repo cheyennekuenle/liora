@@ -9,6 +9,7 @@ kept in step on every device they sign in on.
 
 | Path | Who |
 | --- | --- |
+| `/` | Anyone: the front page (`site/index.html`) |
 | `/members/` | Anyone: joining and signing in |
 | `/members/universe/` | Signed-in customers with a verified membership |
 | `/universe/` | The owner, as before. No membership is checked |
@@ -74,8 +75,7 @@ an approved Liora payment link and price, a paid and active subscription, no
 refund or dispute, the purchase claimed with a code sent to the buyer's address,
 and the owner's approval. A dashboard already open closes when that stops.
 
-Checkout on the pricing page is still closed (`CHECKOUT_OPEN` in
-`site/assets/plans.js`).
+Checkout on the pricing page is open (`CHECKOUT_OPEN` in `site/assets/plans.js`).
 
 ## A customer who loses their phone
 
