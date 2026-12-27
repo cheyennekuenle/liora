@@ -1,10 +1,10 @@
 /**
  * Public membership details. Contains no secrets.
  *
- * These are live links that charge real cards. Keep CHECKOUT_OPEN false until
- * the full purchase, activation and cancellation journey has been verified.
+ * These are live links that charge real cards. The owner opened checkout on
+ * 2026-12-27. Set CHECKOUT_OPEN to false to close it again.
  */
-export const CHECKOUT_OPEN = false;
+export const CHECKOUT_OPEN = true;
 
 /** Where customers sign in or create an account. */
 export const SIGN_IN_URL = "/members/";
