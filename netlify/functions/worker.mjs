@@ -8,6 +8,6 @@ export default (request) => worker.fetch(request);
 export const config = {
   path: "/*",
   excludedPath: ["/api/owner/*", "/owner", "/owner/*", "/universe", "/universe/*", "/assets/css/*", "/assets/js/*", "/assets/sky/*", "/assets/fonts/*", "/assets/favicon.svg",
-    "/api/members/*", "/api/vault/*", "/api/administration/*", "/api/billing/*", "/members", "/members/*", "/administration", "/administration/*"],
+    "/api/members/*", "/api/vault/*", "/api/administration/*", "/api/billing/*", "/members", "/members/*", "/administration", "/administration/*", "/owner-login", "/owner-login/*"],
   preferStatic: true
 };

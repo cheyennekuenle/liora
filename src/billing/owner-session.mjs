@@ -2,6 +2,7 @@
  * Recognises the owner from Liora's existing session store. Read-only: it
  * reuses the protected cookie parser and digest, and cannot create a session.
  */
+import { readLoginSession } from "../owner-login/session.mjs";
 import { hashSessionToken, readSessionCookie } from "../security/session-token.mjs";
 
 const OWNER_SESSION_SQL = `
@@ -17,6 +18,7 @@ WHERE s.token_hash = ?1 AND s.revoked_at IS NULL
 
 export async function isOwnerSession(request, db, now) {
   const token = readSessionCookie(request.headers.get("cookie"));
-  if (!token) return false;
-  return (await db.prepare(OWNER_SESSION_SQL).bind(await hashSessionToken(token), now).first()) !== null;
+  if (token && (await db.prepare(OWNER_SESSION_SQL).bind(await hashSessionToken(token), now).first()) !== null) return true;
+  // The owner's separate login at /owner-login has its own signed cookie.
+  return (await readLoginSession(request, db, now)) !== null;
 }
