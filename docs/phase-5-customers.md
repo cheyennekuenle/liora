@@ -11,7 +11,8 @@ kept in step on every device they sign in on.
 | --- | --- |
 | `/` | Anyone: the front page (`site/index.html`) |
 | `/members/` | Anyone: joining and signing in |
-| `/members/universe/` | Signed-in customers with a verified membership |
+| `/members/universe/` | Signed-in customers with a verified membership. See below for everyone else |
+| `/assets/js/*`, `/members/start.js` and the other workspace scripts | The owner and customers with a verified membership |
 | `/universe/` | The owner, as before. No membership is checked |
 | `/administration/` | The signed-in owner only |
 | `/api/members/*` | Registration and sign-in |
@@ -19,9 +20,10 @@ kept in step on every device they sign in on.
 | `/api/administration/*` | The signed-in owner only |
 | `/api/billing/*` | The existing billing Worker (`docs/phase-3-billing.md`) |
 
-Deploy previews show these pages with invented samples. Nobody can join, sign in
-or save there, because a passkey belongs to one address and previews use a copy
-of the data.
+Deploy previews run the same functions with the same checks. Nobody can join, sign
+in or save there, because a passkey belongs to one address and previews use a copy
+of the data, so My Universe and administration never open on a preview. The door
+offers only a rehearsal of joining.
 
 ## Settings (production only)
 
@@ -74,6 +76,18 @@ Access is decided by `src/billing/membership.mjs`, unchanged, on every request:
 an approved Liora payment link and price, a paid and active subscription, no
 refund or dispute, the purchase claimed with a code sent to the buyer's address,
 and the owner's approval. A dashboard already open closes when that stops.
+
+Someone without access who opens `/members/universe/` is redirected by the server
+(`doorFor` in `src/members/pages.mjs`), and the APIs and scripts refuse them too:
+
+| Who | Sent to | APIs and scripts |
+| --- | --- | --- |
+| Signed out | `/members/` | 401 |
+| Unpaid, payment failed, refunded, disputed or ended | `/pricing` | 403 |
+| Paid and waiting for approval, or for Stripe to confirm a renewal | `/account`, so they are not asked to buy twice | 403 |
+| Anyone, while Stripe is not connected | `/members/` | 403 |
+
+`test/workspace-access.test.mjs` tries every page, script and API as each of them.
 
 Checkout on the pricing page is open (`CHECKOUT_OPEN` in `site/assets/plans.js`).
 

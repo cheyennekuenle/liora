@@ -36,7 +36,7 @@ function form(input, label, onsubmit, options) {
   return h("form", { novalidate: true, on: { submit: (event) => { event.preventDefault(); busy(send, () => onsubmit(input.value)); } } }, field(options.label, input, { hint: options.hint }), send);
 }
 const codeInput = (length) => h("input", { class: `input code ${length > 6 ? "long" : ""}`, type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: length + 1, spellcheck: "false" });
-/** The part after # only says which page of My Universe to return to. */
+/** The server opens My Universe, or sends an unpaid customer to memberships. The part after # only says which page to return to. */
 const enter = () => location.replace(`/members/universe/${location.hash}`);
 
 function emailStep(error) {
@@ -122,9 +122,9 @@ async function rehearse() { door = await import("/members/rehearsal.js"); rehear
 async function open(arriving = false) {
   const status = await door.api("status");
   if (!status.ok) show("A cloud passed over.", UNREACHABLE, [button("Try again", "gold large", () => open())]);
-  else if (status.state === "elsewhere") show("This is a preview.", "Accounts open only at Liora's own address, because a passkey belongs to the address where it was made. You can walk through joining here without creating anything.", [h("div", { class: "row" }, act("Walk through joining", "gold large", rehearse), h("a", { class: "btn line large", href: "/universe/" }, "See the sample My Universe"), h("a", { class: "btn plain", href: "/administration/" }, "See the sample customer list"))]);
+  else if (status.state === "elsewhere") show("This is a preview.", "Accounts open only at Liora's own address, because a passkey belongs to the address where it was made. You can walk through joining here without creating anything.", [act("Walk through joining", "gold large", rehearse)]);
   else if (status.state === "closed") show("The door is resting.", "Customer accounts have not opened yet.", []);
-  else if (status.state === "open") { if (arriving && status.membership?.hasAccess) enter(); else inside(status); }
+  else if (status.state === "open") { if (arriving && !rehearsing && status.membership !== "unavailable") enter(); else inside(status); }
   else if (!live.canUsePasskeys()) show("This browser cannot use passkeys.", "Open this page in an up-to-date browser on a device with a screen lock.", []);
   else signInStep({ joining: status.joining });
 }

@@ -12,7 +12,7 @@ const access = async person => (await person.browser.get("/api/vault/member")).s
 
 test("only a paid, claimed and approved purchase opens My Universe", async () => {
   const site = await createSite(), ada = await site.join("ada@example.com");
-  assert.equal(await access(ada), 403); assert.equal((await ada.browser.get("/members/universe/")).headers.get("location"), "/members/");
+  assert.equal(await access(ada), 403); assert.equal((await ada.browser.get("/members/universe/")).headers.get("location"), "/pricing");
   const { session, subscription } = site.stripe.purchase("infinity_year", { email: "ada@example.com" });
   assert.equal((await site.hook("checkout.session.completed", session)).status, 200);
   assert.equal(await access(ada), 403);

@@ -1,15 +1,18 @@
 # Liora — Design preview
 
-The visual experience lives in `design-preview/` and is published by Netlify
-deploy previews only. On the live address, only My Universe opens, and only for
-the signed-in owner (`docs/phase-4-owner.md`). Every other design page there
-still returns the Worker's fail-closed 503.
+The visual experience lives in `design-preview/`. Only My Universe opens, for the
+signed-in owner (`docs/phase-4-owner.md`) and for members with access
+(`docs/phase-5-customers.md`). Every other design page returns the Worker's
+fail-closed 503, on the live address and on deploy previews alike.
+
+Deploy previews used to publish this folder. Their addresses are public, so
+anyone could use the working app there without a membership. They now run the live
+site's own functions. To see the design while working on it, serve
+`design-preview/public/` on your own computer with any static file server.
 
 - `design-preview/public/` static pages: landing, `/pricing/`, `/system/`, `/app/`
   and `/universe/`. The last two run the same app: `/app/` greets first-time visitors
   with the welcome, `/universe/` opens My Universe directly.
-- `design-preview/functions/worker.mjs` serves static files first and passes
-  every other path to the unchanged Worker.
 - `tools/skies/` the shaders that pre-rendered the six skies (`render.html`) and the
   larger My Universe cloudscapes (`heaven.html`). Not published.
 
@@ -36,15 +39,10 @@ optional, so days saved before them load unchanged: keep it that way, and keep
 `test/design-timers.test.mjs` passing after every phase. It covers the original timer too.
 
 ## Data
-Everything added in the preview stays in the browser tab (sessionStorage) and is
+Opened this way, everything added stays in the browser tab (sessionStorage) and is
 gone when it closes. Only look-and-feel choices use localStorage. Nothing is
 encrypted or sent anywhere. All sample people and plans are fictional.
 
-## Before going live
-Replace the browser-only store with authenticated, encrypted storage; confirm
-real prices (`/pricing/` shows placeholders); then decide deliberately to publish
-by changing the production settings in `netlify.toml`.
-
 ## Validation
 `npm run check`, `npm test`. The design tests cover timers, dates and moon phases, orbit
-placement, overlapping plans, journey totals, form checks, WCAG AA contrast for all six skies, and preview isolation.
+placement, overlapping plans, journey totals, form checks, WCAG AA contrast for all six skies, and that no address publishes this folder.

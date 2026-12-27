@@ -1,5 +1,5 @@
-# Published with the design preview only. No outside connections are possible:
-# connect-src is limited to this origin and nothing in the design calls it.
+# Published with deploy previews only, over the static pages in site/. No outside
+# connections are possible: connect-src is limited to this origin.
 /*
   Content-Security-Policy: default-src 'none'; script-src 'self' https://netlify-cdp-loader.netlify.app; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-src https://app.netlify.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://app.netlify.com https://*.netlify.com https://*.netlify.app
   X-Content-Type-Options: nosniff

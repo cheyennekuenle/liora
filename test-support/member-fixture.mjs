@@ -52,14 +52,14 @@ export async function createSite({ settings = {}, deployContext = "production", 
       databases: { openDatabase: () => memberDb, ownerDatabase: () => ownerDb, billingDatabase: () => billingDb }
     });
     const waitUntil = promise => pending.push(promise), { pathname } = new URL(request.url);
-    const membership = async r => (await parts.membership(r, clock.now)).access, isOwner = r => parts.isOwner(r, clock.now);
+    const membership = r => parts.membership(r, clock.now), memberAccess = async r => (await membership(r)).access, isOwner = r => parts.isOwner(r, clock.now);
     let response;
     if (pathname.startsWith("/api/members/")) response = await members.fetch(request, { ...parts, waitUntil });
     else if (pathname.startsWith("/api/vault/")) response = await vaults.fetch(request, parts);
     else if (pathname.startsWith("/api/administration/")) response = await administration.fetch(request, parts);
     else if (pathname.startsWith("/api/billing/")) response = await connectBilling({ billingEnv: parts.billingEnv, store: parts.sessions(), mailer: parts.mailer, ...options, fetch: stripe.fetch }).fetch(request, { waitUntil });
     else if (/^\/(?:members|administration)(?:\/|$)/u.test(pathname)) response = await createMemberPages({ read, membership, isOwner }).fetch(request);
-    else response = await withOwnerSaving(request, await createOwnerPages({ read, isOwner }).fetch(request));
+    else response = await withOwnerSaving(request, await createOwnerPages({ read, isOwner, memberAccess }).fetch(request));
     await Promise.all(pending.splice(0));
     return response;
   };

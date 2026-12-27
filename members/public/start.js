@@ -9,7 +9,8 @@ import { button, h, icon, notice } from "/assets/js/dom.js";
 const root = document.documentElement, scope = root.dataset.vault, owner = scope === "owner";
 const DAY = "liora.preview.day", LOOK = "liora.preview.look", MEMORY = "liora.saved";
 const QUIET_MS = 800, LOOK_MS = 20000, TYPING_MS = 4000, REST_MS = 600000;
-const door = () => location.replace(`${owner ? "/owner/" : "/members/"}${location.hash}`);
+/** A membership that has closed is asked for again, so the server chooses where its owner goes. */
+const door = (status) => (!owner && status === 403 ? location.reload() : location.replace(`${owner ? "/owner/" : "/members/"}${location.hash}`));
 
 async function call(path, options = {}) {
   try {
@@ -45,7 +46,7 @@ async function startApp() {
 async function open() {
   const saved = await pullAll();
   if (!saved.ok) {
-    if (saved.status === 401 || saved.status === 403) return door();
+    if (saved.status === 401 || saved.status === 403) return door(saved.status);
     // Storage is not connected. The owner keeps My Universe exactly as it was, in this tab only.
     if (saved.status === 503 && saved.error && owner) return startApp();
     return unreachable();
@@ -87,7 +88,7 @@ async function run(saved, memory) {
 
   async function sync(options) {
     const result = await saving.sync(options); remember();
-    if (result === 401 || result === 403) return door();
+    if (result === 401 || result === 403) return door(result);
     const fine = result === "saved"; unsaved = !fine;
     if (fine) { showSaving("Saved"); told = false; } else if (result === "waiting") { showSaving("Saving"); later(TYPING_MS); }
     else {

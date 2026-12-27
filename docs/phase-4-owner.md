@@ -11,7 +11,8 @@ is asked for or stored.
 | `/owner/` | Anyone may see the sign-in page |
 | `/universe/` | The signed-in owner only; everyone else is sent to `/owner/` |
 | `/api/owner/*` | The sign-in API |
-| `/assets/css`, `js`, `sky`, `fonts` | Anyone: design files with no private data |
+| `/assets/css`, `sky`, `fonts` | Anyone: design files with no private data |
+| `/assets/js` | The owner and members with access. Six files the sign-in pages need are open to anyone (`OPEN_SCRIPT` in `src/owner/pages.mjs`) |
 
 The membership pages are unchanged and every other path still returns 503.
 Deploy previews show `/owner/` but never enroll or sign anyone in, because a

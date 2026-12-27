@@ -24,8 +24,9 @@ const worker = createOwnerWorker();
 export const ownerApi = async (request, context) =>
   worker.fetch(request, { config: await loadConfig(context), openDatabase });
 
-const pages = createOwnerPages({
+/** `memberAccess` says whether a customer may have the workspace's scripts. */
+export const ownerPages = (request, memberAccess) => createOwnerPages({
   read: readFrom(process.cwd()),
-  isOwner: request => isOwnerSession(request, openDatabase(), Date.now())
-});
-export const ownerPages = request => pages.fetch(request);
+  isOwner: incoming => isOwnerSession(incoming, openDatabase(), Date.now()),
+  memberAccess
+}).fetch(request);
