@@ -8,7 +8,9 @@
  */
 import { loadBillingConfig } from "../billing/config.mjs";
 import { findMembership } from "../billing/membership.mjs";
+import { createRegistrationGate } from "../billing/registration.mjs";
 import { createBillingStore } from "../billing/store.mjs";
+import { createStripeClient } from "../billing/stripe-client.mjs";
 import { createBillingWorker } from "../billing/worker.mjs";
 import { closedResponse } from "../security/closed-response.mjs";
 import { toPostgres } from "../owner/database.mjs";
@@ -111,6 +113,15 @@ export const membershipReader = billingEnv => async (accountId, now) => {
     paidThrough: found.row.paid_through, cancelAt: found.row.cancel_at
   };
 };
+
+/** Decides who has paid and may register, or null without Stripe, when nobody new can. */
+export function registrationGate(billingEnv, send) {
+  if (!billingEnv) return null;
+  const config = loadBillingConfig(billingEnv);
+  return createRegistrationGate({
+    config, store: createBillingStore(billingEnv.LIORA_DB), stripe: createStripeClient({ secretKey: config.secretKey, fetch: send })
+  });
+}
 
 /** `store` finds customer sessions; `mailer` is null while email is not connected. */
 export function connectBilling({ billingEnv, store, mailer, now: clock = Date.now, ...options }) {

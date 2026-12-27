@@ -1,4 +1,5 @@
 /** Customer account SQL. Each multi-step rule runs in one transaction and fails closed. */
+import { CLAIM_AT_REGISTRATION_SQL } from "../billing/store.mjs";
 import { CHALLENGE_LIFETIME_MS } from "../security/webauthn-challenge.mjs";
 
 export const CODE_LIFETIME_MS = 900000;
@@ -88,9 +89,10 @@ export function createMemberStore(db) {
 
     /**
      * Creates the account, or replaces the factors of one the owner opened for
-     * new keys, and signs in. All of it happens or none of it does.
+     * new keys, and signs in. All of it happens or none of it does. A new account
+     * needs one of `purchases` to still be free, and takes it for good.
      */
-    completeSignup: ({ signup, step, sessionHash, now }) => atomically(`email:${signup.email_lookup}`, async tx => {
+    completeSignup: ({ signup, purchases, step, sessionHash, now }) => atomically(`email:${signup.email_lookup}`, async tx => {
       const { token_hash: token, account_id: account } = signup;
       const [existing] = await tx("SELECT account_id, status, new_keys_until FROM liora_members WHERE email_lookup = ?1 FOR UPDATE", signup.email_lookup);
       if (existing) {
@@ -105,6 +107,9 @@ export function createMemberStore(db) {
           SELECT account_id, user_handle, email_lookup, email_nonce, email_ciphertext, ?2
           FROM liora_member_signups WHERE token_hash = ?1 AND verified_at IS NOT NULL
           ON CONFLICT DO NOTHING RETURNING account_id`, token, now));
+        let claimed = 0;
+        for (const purchase of purchases) claimed += (await tx(CLAIM_AT_REGISTRATION_SQL, purchase, account, now)).length;
+        if (claimed === 0) throw new Refused();
       }
       exactlyOne(await tx(`
         INSERT INTO liora_member_passkeys(credential_id, account_id, public_key_cose, sign_count, created_at)

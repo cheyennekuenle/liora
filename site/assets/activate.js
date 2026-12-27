@@ -1,4 +1,5 @@
 import { api, explainGate } from "./api.js";
+import { JOIN_URL } from "./plans.js";
 
 const $ = id => document.getElementById(id);
 const error = $("error");
@@ -61,6 +62,9 @@ $("restart").addEventListener("click", () => {
   $("email").focus();
 });
 
+// Stripe sends buyers here. Someone signed in connects the purchase to the account
+// they have. Everyone else goes on to create one, where the payment is checked.
 const { status } = await api("/membership");
 if (status === 200) show("email-form");
+else if (status === 401 || status === 503) location.replace(JOIN_URL);
 else explainGate($("gate"), status);

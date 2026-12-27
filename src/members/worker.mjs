@@ -1,7 +1,9 @@
 /**
  * Liora's customer registration and sign-in API.
  *
- * Registration: an emailed code, then a passkey, then an authenticator code.
+ * Registration: a paid membership, a code emailed to the address that bought it,
+ * then a passkey, then an authenticator code. The purchase is checked on the server
+ * and connected to the account in the step that creates it, so neither exists alone.
  * Sign-in: that passkey, then a fresh authenticator code, then a session.
  * Signing in proves who someone is. What they may open depends on their
  * membership, which is decided by src/billing/membership.mjs and nothing else.
@@ -41,15 +43,34 @@ function sameText(a, b) {
 const digits = value => (typeof value === "string" ? value.replace(/\s/gu, "") : "");
 const codeDigest = (keys, tokenHash, code) => keyedDigest(keys.lookup, `email-code:${tokenHash}:${code}`);
 
-/** The answer is the same whether or not the address already has an account. */
-async function begin(request, body, { config: { keys, mail }, mailer, store, now, log, waitUntil }) {
+/** True for an account the owner has opened for replacement keys. It has already paid its way in. */
+const renewing = (existing, now) => existing?.status === "active" && existing.new_keys_until > now;
+
+/** Brings what is known about this buyer up to date with Stripe. False when Stripe cannot say. */
+async function askStripe(email, { registration, now, log }) {
+  try {
+    await registration.refresh(email, now);
+    return true;
+  } catch (error) {
+    log("member_purchase_check_failed", { stripeStatus: error?.status ?? null });
+    return false;
+  }
+}
+/** True when this address has bought a membership that no account has yet. Unknown counts as no. */
+const hasPaid = async (email, context) =>
+  await askStripe(email, context) && (await context.registration.eligible(email, context.now)).length > 0;
+
+/** The answer is the same whether or not the address has paid, or already has an account. */
+async function begin(request, body, context) {
+  const { config: { keys, mail }, mailer, registration, store, now, log, waitUntil } = context;
   if (!mail) return refuse(503, "email_unavailable");
   const email = normalizeEmail(body.email);
   if (!email) return refuse(400, "invalid_email");
 
   const emailLookup = await keyedDigest(keys.lookup, `email:${email}`);
   const existing = await store.memberByEmail(emailLookup);
-  const mayEnroll = !existing || (existing.status === "active" && existing.new_keys_until > now);
+  const mayRenew = renewing(existing, now);
+  if (!registration && !mayRenew) return refuse(503, "memberships_unavailable");
   const accountId = existing?.account_id ?? randomUUID();
   const token = createSessionToken(), tokenHash = await hashSessionToken(token);
   const code = String(randomInt(100000000)).padStart(8, "0");
@@ -57,13 +78,16 @@ async function begin(request, body, { config: { keys, mail }, mailer, store, now
     tokenHash, accountId, emailLookup, now,
     userHandle: existing?.user_handle ?? crypto.getRandomValues(new Uint8Array(32)),
     email: await sealText(keys.email, emailContext(accountId), email),
-    codeHash: mayEnroll ? await codeDigest(keys, tokenHash, code) : ""
+    codeHash: !existing || mayRenew ? await codeDigest(keys, tokenHash, code) : ""
   });
   if (!reserved) return refuse(429, "too_many_codes");
 
-  // Sent after the answer, so its timing says nothing about the address either.
-  waitUntil((mayEnroll ? mailer("verify", { to: email, code }) : mailer("known", { to: email }))
-    .catch(error => log("member_email_failed", { reason: error?.message })));
+  // Decided after the answer, so its timing says nothing about the address either.
+  // Without a paid purchase nothing is sent, and the steps below refuse as well.
+  waitUntil((async () => {
+    if (existing && !mayRenew) return mailer("known", { to: email });
+    if (mayRenew || await hasPaid(email, context)) return mailer("verify", { to: email, code });
+  })().catch(error => log("member_email_failed", { reason: error?.message })));
   return answer(202, { sent: true }, stepCookie(JOIN_COOKIE, token, SIGNUP_LIFETIME_MS / 1000));
 }
 
@@ -74,6 +98,16 @@ async function currentSignup(request, { store, now }) {
 }
 const signupEmail = (signup, { config }) =>
   unsealText(config.keys.email, emailContext(signup.account_id), { nonce: signup.email_nonce, ciphertext: signup.email_ciphertext });
+
+/**
+ * The purchases that let this registration go on, or null when there is none.
+ * An existing account needs none here: completeSignup decides whether it may renew.
+ */
+async function purchasesFor(signup, context) {
+  const { registration, store, now } = context;
+  const found = registration ? await registration.eligible(await signupEmail(signup, context), now) : [];
+  return found.length > 0 || await store.memberByEmail(signup.email_lookup) ? found : null;
+}
 
 async function offerPasskey(signup, context) {
   const { config, store, now } = context;
@@ -90,7 +124,9 @@ async function verifyEmail(request, body, context) {
   const attempt = await store.reserveCodeAttempt(signup.token_hash, now);
   if (!attempt) return refuse(410, "start_again");
   const given = await codeDigest(config.keys, signup.token_hash, digits(body.code));
-  if (!sameText(given, attempt.code_hash ?? "") || !await store.emailVerified(signup.token_hash, now)) return refuse(400, "code_refused");
+  if (!sameText(given, attempt.code_hash ?? "")) return refuse(400, "code_refused");
+  if (!await purchasesFor(signup, context)) return refuse(403, "payment_required");
+  if (!await store.emailVerified(signup.token_hash, now)) return refuse(400, "code_refused");
   return offerPasskey(signup, context);
 }
 
@@ -123,8 +159,13 @@ async function enrollAuthenticator(request, body, context) {
   const secret = await unseal(config.keys.totp, totpContext(signup.account_id), { nonce: signup.totp_nonce, ciphertext: signup.totp_ciphertext });
   const step = await verifyTotpCode({ secret, code: digits(body.code), nowMs: now });
   if (step === null) return refuse(400, "code_refused");
+  // Asked again: money can be returned, or the purchase connected, since the first step.
+  if (!await store.memberByEmail(signup.email_lookup) &&
+      !(context.registration && await askStripe(await signupEmail(signup, context), context))) return refuse(503, "memberships_unavailable");
+  const purchases = await purchasesFor(signup, context);
+  if (!purchases) return refuse(403, "payment_required", clearStepCookie(JOIN_COOKIE));
   const token = createSessionToken();
-  return await store.completeSignup({ signup, step, sessionHash: await hashSessionToken(token), now })
+  return await store.completeSignup({ signup, purchases, step, sessionHash: await hashSessionToken(token), now })
     ? answer(200, { open: true }, memberCookie(token), clearStepCookie(JOIN_COOKIE))
     : refuse(409, "start_again", clearStepCookie(JOIN_COOKIE));
 }
@@ -201,10 +242,10 @@ export function createMemberWorker({
   log = (event, details) => console.error(JSON.stringify({ event, ...details }))
 } = {}) {
   /** `openDatabase` is called only when a request genuinely needs the store. */
-  async function route(request, { config, openDatabase, mailer, membershipOf, waitUntil }) {
+  async function route(request, { config, openDatabase, mailer, membershipOf, registration, waitUntil }) {
     const key = `${request.method} ${new URL(request.url).pathname}`, action = ROUTES[key];
     if (!action && key !== `GET ${BASE}/status`) return null;
-    const context = { config, mailer, membershipOf, waitUntil, log, now: clock() };
+    const context = { config, mailer, membershipOf, registration, waitUntil, log, now: clock() };
     if (config.live && config.keys) context.store = createMemberStore(openDatabase());
     if (!action) return answer(200, await status(request, context));
     if (!context.store) return null;

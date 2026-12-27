@@ -8,7 +8,7 @@ const ANSWERS = {
   "join/begin": { sent: true }, "join/email": { options: {} }, "join/passkey/options": { options: {} },
   "join/passkey": { secret: "SAMPLEKEYNOTREALSAMPLEKEYNOTREAL", uri: "#", qr: { size, path } },
   "join/authenticator": { open: true }, "sign-in/options": { options: {} }, "sign-in/passkey": { next: "code" }, "sign-in/code": { open: true },
-  status: { state: "open", email: "ondine@liora.example", membership: null }
+  status: { state: "open", email: "ondine@liora.example", membership: { state: "awaiting_approval", hasAccess: false } }
 };
 export const api = async (name) => (name === "sign-out" ? (location.reload(), { ok: false }) : { ok: true, status: 200, ...ANSWERS[name] });
 export const createPasskey = async () => ({}), usePasskey = async () => ({});

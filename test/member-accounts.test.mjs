@@ -8,11 +8,11 @@ const rows = async (site, table) => (await site.pg.query(`SELECT * FROM ${table}
 const A = "/api/members/";
 
 test("an emailed code, a passkey and an authenticator create an account and sign it in", async () => {
-  const site = await createSite(), ada = await site.join(" Ada@Example.com ");
+  const site = await createSite(), ada = await site.buyAndJoin(" Ada@Example.com ");
   assert.deepEqual(ada.steps.map(s => s.status), [202, 200, 200, 200]);
   assert.equal(site.letters[0].to[0].email, "ada@example.com");
   const { body } = await ada.browser.get(`${A}status`);
-  assert.deepEqual([body.state, body.email, body.membership], ["open", "ada@example.com", null]);
+  assert.deepEqual([body.state, body.email, body.membership.state], ["open", "ada@example.com", "awaiting_approval"]);
   assert.deepEqual([...ada.browser.cookies.keys()], ["__Host-liora-member"]);
   assert.match(ada.steps[3].headers.getSetCookie()[0], /Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=43200$/u);
   assert.equal((await rows(site, "liora_member_signups")).length, 0);
@@ -24,7 +24,7 @@ test("an emailed code, a passkey and an authenticator create an account and sign
 });
 
 test("nothing readable about a customer is in the database or the logs", async () => {
-  const site = await createSite(), ada = await site.join("ada@example.com");
+  const site = await createSite(), ada = await site.earlyAccount("ada@example.com");
   const tables = ["liora_members", "liora_member_passkeys", "liora_member_totp", "liora_member_sessions", "liora_member_signups"];
   let dump = JSON.stringify(site.logs);
   for (const table of tables) for (const row of await rows(site, table)) for (const v of Object.values(row)) dump += v instanceof Uint8Array ? Buffer.from(v).toString("latin1") + Buffer.from(v).toString("hex") : String(v);
@@ -33,7 +33,7 @@ test("nothing readable about a customer is in the database or the logs", async (
 
 test("the email code is required, limited to five tries, short lived and tied to one browser", async () => {
   const site = await createSite(), browser = site.browser(), start = () => browser.post(`${A}join/begin`, { email: "ada@example.com" });
-  await start();
+  await site.buy("ada@example.com"); await start();
   const code = site.lastCode(), wrong = code === "00000000" ? "00000001" : "00000000";
   assert.equal((await browser.post(`${A}join/passkey`, { credential: {} })).status, 410);
   assert.equal((await browser.post(`${A}join/passkey/options`)).status, 410);
@@ -47,7 +47,7 @@ test("the email code is required, limited to five tries, short lived and tied to
 });
 
 test("joining does not reveal who has an account, and cannot take one over", async () => {
-  const site = await createSite(), ada = await site.join("ada@example.com"), thief = site.browser();
+  const site = await createSite(), ada = await site.earlyAccount("ada@example.com"), thief = site.browser(); await site.buy("new@example.com");
   const known = await thief.post(`${A}join/begin`, { email: "ada@example.com" }), fresh = await site.browser().post(`${A}join/begin`, { email: "new@example.com" });
   assert.deepEqual([known.status, known.body], [fresh.status, fresh.body]);
   assert.match(site.letters.at(-2).subject, /already have/u); assert.doesNotMatch(site.letters.at(-2).textContent, /\d{8}/u);
@@ -56,7 +56,7 @@ test("joining does not reveal who has an account, and cannot take one over", asy
 });
 
 test("two people finishing with one address cannot both have it", async () => {
-  const site = await createSite(), people = [];
+  const site = await createSite(), people = []; await site.buy("ada@example.com");
   for (let i = 0; i < 2; i += 1) {
     const browser = site.browser(), device = createPasskeyDevice(); await browser.post(`${A}join/begin`, { email: "ada@example.com" });
     const { body } = await browser.post(`${A}join/email`, { code: site.lastCode() }), paired = await browser.post(`${A}join/passkey`, { credential: device.create(body.options) });
@@ -67,7 +67,7 @@ test("two people finishing with one address cannot both have it", async () => {
 });
 
 test("email requests are limited per address, and addresses are checked", async () => {
-  const site = await createSite(), begin = email => site.browser().post(`${A}join/begin`, { email });
+  const site = await createSite(), begin = email => site.browser().post(`${A}join/begin`, { email }); await site.buy("ada@example.com");
   for (const email of ["", "nope", "a@b", null, "a@b.c, d@e.f"]) assert.equal((await begin(email)).status, 400);
   const burst = await Promise.all(Array.from({ length: 9 }, () => begin("ada@example.com")));
   assert.equal(burst.filter(r => r.status === 202).length, 5); assert.equal(site.letters.length, 5);
@@ -77,11 +77,11 @@ test("email requests are limited per address, and addresses are checked", async 
 test("forged, replayed and foreign passkeys are refused at joining and at sign-in", async () => {
   const site = await createSite();
   for (const forge of [{ origin: "https://evil.example" }, { rpId: "evil.example" }, { verified: false }]) {
-    const browser = site.browser(); await browser.post(`${A}join/begin`, { email: `x${JSON.stringify(forge).length}@example.com` });
+    const browser = site.browser(), email = `x${JSON.stringify(forge).length}@example.com`; await site.buy(email); await browser.post(`${A}join/begin`, { email });
     const { body } = await browser.post(`${A}join/email`, { code: site.lastCode() });
     assert.equal((await browser.post(`${A}join/passkey`, { credential: createPasskeyDevice().create(body.options, forge) })).status, 400);
   }
-  const ada = await site.join("ada@example.com"), browser = site.browser();
+  const ada = await site.earlyAccount("ada@example.com"), browser = site.browser();
   for (const forge of [{ origin: "https://evil.example" }, { tamper: true }, { verified: false }, { userHandle: "AAAA" }]) assert.equal((await site.passkeyStep(ada, browser, forge)).status, 403);
   site.clock.now += 300001;
   const { body } = await browser.post(`${A}sign-in/options`), credential = ada.device.get(body.options);
@@ -91,7 +91,7 @@ test("forged, replayed and foreign passkeys are refused at joining and at sign-i
 });
 
 test("both factors are needed, each code works once, and guessing is limited", async () => {
-  const site = await createSite(), ada = await site.join("ada@example.com"), browser = site.browser();
+  const site = await createSite(), ada = await site.earlyAccount("ada@example.com"), browser = site.browser();
   const code = c => browser.post(`${A}sign-in/code`, { code: c });
   assert.equal((await code(await site.codeFor(ada.secret))).status, 410);
   await site.passkeyStep(ada, browser);
@@ -105,7 +105,7 @@ test("both factors are needed, each code works once, and guessing is limited", a
 });
 
 test("a session ends after twelve hours and cannot be made up", async () => {
-  const site = await createSite(), ada = await site.join("ada@example.com");
+  const site = await createSite(), ada = await site.earlyAccount("ada@example.com");
   site.clock.now = NOW + 43200000 - 1; assert.equal((await ada.browser.get(`${A}status`)).body.state, "open");
   site.clock.now += 1; assert.equal((await ada.browser.get(`${A}status`)).body.state, "sign_in");
   for (const cookie of ["", "A".repeat(43), "x"]) assert.equal((await site.browser().get(`${A}status`, { Cookie: `__Host-liora-member=${cookie}` })).body.state, "sign_in");
@@ -144,7 +144,7 @@ test("missing settings and previews keep every customer door closed", async () =
 });
 
 test("a failed email is logged without the address or the code", async () => {
-  const site = await createSite(); site.mailDown = true;
+  const site = await createSite(); await site.buy("ada@example.com"); site.mailDown = true;
   assert.equal((await site.browser().post(`${A}join/begin`, { email: "ada@example.com" })).status, 202);
   assert.deepEqual(site.logs, [{ event: "member_email_failed", reason: "Email service answered 500" }]);
 });

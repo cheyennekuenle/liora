@@ -4,7 +4,7 @@ import { getDatabase } from "@netlify/database";
 import { isOwnerSession } from "../billing/owner-session.mjs";
 import { createOwnerDatabase } from "../owner/database.mjs";
 import { createAdministration } from "./administration.mjs";
-import { connectBilling, createBillingDatabase, loadBillingEnv, membershipReader } from "./billing.mjs";
+import { connectBilling, createBillingDatabase, loadBillingEnv, membershipReader, registrationGate } from "./billing.mjs";
 import { loadMemberConfig } from "./config.mjs";
 import { createMemberDatabase } from "./database.mjs";
 import { createMailer } from "./mailer.mjs";
@@ -20,10 +20,11 @@ const ownerDatabase = once(() => createOwnerDatabase(getDatabase().pool));
 const billingDatabase = once(() => createBillingDatabase(getDatabase().pool));
 
 /** Everything one request needs, decided by the server's own settings. */
-export async function assemble({ env, siteUrl, deployContext, databases, send }) {
+export async function assemble({ env, siteUrl, deployContext, databases, send, askStripe }) {
   const config = await loadMemberConfig({ env, siteUrl, deployContext });
   const billingEnv = loadBillingEnv({ env, config, database: databases.billingDatabase });
   const membershipOf = membershipReader(billingEnv);
+  const registration = registrationGate(billingEnv, askStripe);
   const mailer = config.mail && createMailer({ ...config.mail, host: config.rp.rpId, fetch: send });
   const sessions = () => (config.keys ? createMemberStore(databases.openDatabase()) : null);
 
@@ -44,7 +45,7 @@ export async function assemble({ env, siteUrl, deployContext, databases, send })
     if (access === "open") return { vaultId: `member:${accountId}` };
     return access === "closed" ? { status: 403, error: "membership_required" } : { status: 401, error: "sign_in_required" };
   }
-  return { config, billingEnv, billing: billingEnv !== null, membershipOf, mailer, sessions, membership, isOwner, whose, ...databases };
+  return { config, billingEnv, billing: billingEnv !== null, membershipOf, registration, mailer, sessions, membership, isOwner, whose, ...databases };
 }
 
 const setup = context => assemble({

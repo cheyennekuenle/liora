@@ -11,7 +11,7 @@ const membership = async person => (await person.browser.get("/api/billing/membe
 const access = async person => (await person.browser.get("/api/vault/member")).status;
 
 test("only a paid, claimed and approved purchase opens My Universe", async () => {
-  const site = await createSite(), ada = await site.join("ada@example.com");
+  const site = await createSite(), ada = await site.earlyAccount("ada@example.com");
   assert.equal(await access(ada), 403); assert.equal((await ada.browser.get("/members/universe/")).headers.get("location"), "/pricing");
   const { session, subscription } = site.stripe.purchase("infinity_year", { email: "ada@example.com" });
   assert.equal((await site.hook("checkout.session.completed", session)).status, 200);
@@ -40,7 +40,7 @@ test("access closes at once when approval is removed, money is returned, or time
 });
 
 test("a purchase belongs to one account for good", async () => {
-  const site = await createSite(), ada = await site.member("ada@example.com"), eve = await site.join("eve@example.com");
+  const site = await createSite(), ada = await site.member("ada@example.com"), eve = await site.earlyAccount("eve@example.com");
   const taken = await site.claim(eve, "ada@example.com"); assert.equal(taken.status, 400);
   assert.equal(await membership(eve), null); assert.equal(await access(eve), 403); assert.equal(await access(ada), 200);
   await assert.rejects(site.pg.query("UPDATE liora_billing_claims SET account_id = 'eve'"), /already claimed/u);
@@ -48,7 +48,7 @@ test("a purchase belongs to one account for good", async () => {
 });
 
 test("claim codes: five tries, five an hour, and only the buyer's inbox", async () => {
-  const site = await createSite(), ada = await site.join("ada@example.com"), { session } = site.stripe.purchase("celestial_month", { email: "work@example.com" });
+  const site = await createSite(), ada = await site.earlyAccount("ada@example.com"), { session } = site.stripe.purchase("celestial_month", { email: "work@example.com" });
   await site.hook("checkout.session.completed", session); const sent = site.letters.length;
   assert.equal((await ada.browser.post("/api/billing/claims", { email: "nobody@example.com" })).status, 202); assert.equal(site.letters.length, sent);
   assert.equal((await ada.browser.post("/api/billing/claims", { email: "work@example.com" })).status, 202); assert.equal(site.letters.at(-1).to[0].email, "work@example.com");
@@ -77,7 +77,7 @@ test("one event taken by eight workers at once runs once", async () => {
 });
 
 test("the billing portal uses the member's own Stripe customer", async () => {
-  const site = await createSite(), ada = await site.member("ada@example.com"), eve = await site.join("eve@example.com");
+  const site = await createSite(), ada = await site.member("ada@example.com"), eve = await site.earlyAccount("eve@example.com");
   assert.equal((await ada.browser.post("/api/billing/portal", { action: "manage" })).status, 200); assert.equal(site.stripe.requests.at(-1).form.customer, ada.purchase.subscription.customer);
   assert.equal((await eve.browser.post("/api/billing/portal", { action: "manage", customer: ada.purchase.subscription.customer })).status, 404);
 });

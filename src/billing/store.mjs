@@ -13,6 +13,18 @@ WHERE state = 'failed' OR (state = 'processing' AND lease_expires_at <= ?3)
 RETURNING attempt
 `;
 
+/**
+ * Connects one purchase to the account being created with its email address. Run
+ * inside that account's own transaction. No row returned: someone already has it.
+ */
+export const CLAIM_AT_REGISTRATION_SQL = `
+INSERT INTO liora_billing_claims(subscription_id, account_id, claimed_at)
+SELECT subscription_id, ?2, ?3 FROM liora_billing_subscriptions
+WHERE subscription_id = ?1 AND paid_through > ?3
+ON CONFLICT(subscription_id) DO NOTHING
+RETURNING subscription_id
+`;
+
 const MEMBERSHIP_COLUMNS = `
   s.subscription_id, s.customer_id, s.purchase_email, s.tier, s.billing_interval, s.status,
   s.paid_through, s.cancel_at, s.updated_at,
@@ -101,6 +113,15 @@ export function createBillingStore(db) {
       `, codeId, accountId, email, codeHash, now, lifetimeMs).first();
       return row !== null;
     },
+
+    /** Purchases made with this address that no account has yet. */
+    unclaimedFor: async email => (await run(`
+      SELECT ${MEMBERSHIP_COLUMNS}
+      FROM liora_billing_subscriptions s
+      WHERE s.purchase_email = ?1
+        AND NOT EXISTS (SELECT 1 FROM liora_billing_claims c WHERE c.subscription_id = s.subscription_id)
+      ORDER BY s.subscription_id
+    `, email).all()).results,
 
     hasClaimable: async email => (await run(`
       SELECT 1 AS found FROM liora_billing_subscriptions s
