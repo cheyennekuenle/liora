@@ -46,6 +46,7 @@ test("static pages are protected and everything else still reaches the closed Wo
   const { default: handler, config } = await import("../netlify/functions/worker.mjs");
   const { config: api } = await import("../netlify/functions/owner-api.mjs");
   const { config: pages } = await import("../netlify/functions/owner-pages.mjs");
-  assert.deepEqual(config, { path: "/*", excludedPath: [api.path, ...pages.path], preferStatic: true });
+  const customers = ["/api/members/*", "/api/vault/*", "/api/administration/*", "/api/billing/*", "/members", "/members/*", "/administration", "/administration/*"];
+  assert.deepEqual(config, { path: "/*", excludedPath: [api.path, ...pages.path, ...customers], preferStatic: true });
   assert.equal((await handler(new Request("https://liora.invalid/api/billing/stripe/webhook", { method: "POST" }))).status, 503);
 });

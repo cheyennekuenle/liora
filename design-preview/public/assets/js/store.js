@@ -1,5 +1,6 @@
-// State for the design preview. What you write lives in sessionStorage and is gone when the
-// tab closes; only look-and-feel choices use localStorage. Nothing is sent anywhere.
+// State for Liora on this device. What you write lives in sessionStorage and is gone when the
+// tab closes; only look-and-feel choices use localStorage. Nothing here is sent anywhere:
+// in an account, members/public/start.js listens through `onSave` and does the saving.
 import { openState, sampleState } from "./demo.js";
 import { completeState, defaultWidgets, repairWidgets, SECTIONS } from "./model.js";
 import { POMODORO, repairPlan, styleOf, tintOf } from "./time.js";
@@ -30,9 +31,13 @@ export let state = sound(storedData) ? completeState(storedData) : sampleState()
 
 const listeners = new Set();
 export const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
+const savers = new Set();
+/** Called after every change, including the quiet ones made while typing. */
+export const onSave = (fn) => { savers.add(fn); return () => savers.delete(fn); };
+const kept = () => savers.forEach((fn) => fn());
 const emit = (what) => listeners.forEach((fn) => fn(what));
 
 /** `quiet` saves without redrawing, for text being typed. */
-export function update(change, { quiet = false } = {}) { change(state); write("sessionStorage", DATA, state); if (!quiet) emit("state"); }
-export function setPrefs(patch, { quiet = false } = {}) { Object.assign(prefs, patch); write("localStorage", PREFS, prefs); if (!quiet) emit("prefs"); }
-export function begin(kind) { const name = state.name; state = kind === "open" ? openState() : sampleState(); state.name = name; write("sessionStorage", DATA, state); emit("state"); }
+export function update(change, { quiet = false } = {}) { change(state); write("sessionStorage", DATA, state); if (!quiet) emit("state"); kept(); }
+export function setPrefs(patch, { quiet = false } = {}) { Object.assign(prefs, patch); write("localStorage", PREFS, prefs); if (!quiet) emit("prefs"); kept(); }
+export function begin(kind) { const name = state.name; state = kind === "open" ? openState() : sampleState(); state.name = name; write("sessionStorage", DATA, state); emit("state"); kept(); }

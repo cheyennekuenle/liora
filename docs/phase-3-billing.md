@@ -58,6 +58,10 @@ The strictest reading applies until the owner decides.
 
 ## Before launch
 
+Phase 5 (`docs/phase-5-customers.md`) runs this Worker on Netlify's database and
+supplies items 1 to 3: customer accounts, the owner's approvals and email. The
+Worker's code is unchanged.
+
 1. **Customer accounts (needs approval).** `liora_owner` permits one account and
    no sign-in route exists. Add customer accounts, then pass
    `authenticateCustomer(request, env)` to `createBillingWorker`. It must return

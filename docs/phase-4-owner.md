@@ -65,8 +65,8 @@ protect that account as carefully as Liora itself.
 
 ## Not included
 
-What the owner adds to My Universe is still kept in the browser tab only.
-Saving it needs encrypted storage, which is a separate phase.
+Saving what the owner adds to My Universe. Phase 5 adds it
+(`docs/phase-5-customers.md`).
 
 ## Checks
 

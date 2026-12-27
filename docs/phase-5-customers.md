@@ -1,0 +1,97 @@
+# Phase 5: Customer accounts and encrypted saving
+
+Customers join with an email code, a passkey and an authenticator app. My
+Universe opens for them only while the existing billing rules say their
+membership is verified. What they and the owner write is saved encrypted and
+kept in step on every device they sign in on.
+
+## What is open at the live address
+
+| Path | Who |
+| --- | --- |
+| `/members/` | Anyone: joining and signing in |
+| `/members/universe/` | Signed-in customers with a verified membership |
+| `/universe/` | The owner, as before. No membership is checked |
+| `/administration/` | The signed-in owner only |
+| `/api/members/*` | Registration and sign-in |
+| `/api/vault/owner`, `/api/vault/member` | That person's own saved data |
+| `/api/administration/*` | The signed-in owner only |
+| `/api/billing/*` | The existing billing Worker (`docs/phase-3-billing.md`) |
+
+Deploy previews show these pages with invented samples. Nobody can join, sign in
+or save there, because a passkey belongs to one address and previews use a copy
+of the data.
+
+## Settings (production only)
+
+| Name | What it is | Without it |
+| --- | --- | --- |
+| `LIORA_DATA_KEY` | One random value, 32 or more characters | No customer accounts. The owner's My Universe stays in the browser tab |
+| `LIORA_BREVO_API_KEY` | A Brevo API key (`xkeysib-…`) used only to send | Nobody new can join. Existing customers can sign in |
+| `LIORA_EMAIL_FROM` | A sender address already verified in Brevo | As above |
+| `LIORA_STRIPE_SECRET_KEY` | The restricted key from phase 3 | No membership can open. The owner is unaffected |
+| `LIORA_STRIPE_WEBHOOK_SECRET` | The signing secret of the webhook below | As above |
+| `LIORA_STRIPE_LIVE_ENABLED` | `true`, at launch only | Live Stripe keys are refused |
+
+The webhook address is
+`https://liora-fn6r.netlify.app/api/billing/stripe/webhook`. The events are listed in
+`docs/phase-3-billing.md`. The live price and payment link IDs recorded there
+are built in, and a setting of the same name replaces one.
+
+**Never replace or delete `LIORA_DATA_KEY` once anything is saved.** Everything
+encrypted with it, including customers' email addresses and authenticators,
+would become unreadable. There is no key rotation yet.
+
+Changes to settings take effect with the next production deploy.
+
+## Encryption
+
+Each person has a random vault key, stored only in encrypted form. Each record
+is encrypted with AES-256-GCM and bound to its vault, name and version, so a row
+cannot be read, moved, swapped or rolled back from the database alone. Record
+names are stored as keyed digests.
+
+Liora's server holds the outer key, so this is encryption at rest and **not**
+end-to-end encryption. Someone who controls both the project's settings and its
+database could read saved data. Do not describe it to customers as private from
+Liora.
+
+## Saving and devices
+
+- Changes save shortly after they are made, and once more when the page is left.
+- Offline changes wait in that browser tab and save when the connection returns.
+- If two devices change the same thing, separate fields are combined. If both
+  rewrote the same page or note, both versions of the text are kept.
+- An edit on one device outlives a removal on another.
+- Running timers follow the most recently saved device.
+
+What the owner had in an open browser tab is adopted by the first save.
+
+## Memberships
+
+Access is decided by `src/billing/membership.mjs`, unchanged, on every request:
+an approved Liora payment link and price, a paid and active subscription, no
+refund or dispute, the purchase claimed with a code sent to the buyer's address,
+and the owner's approval. A dashboard already open closes when that stops.
+
+Checkout on the pricing page is still closed (`CHECKOUT_OPEN` in
+`site/assets/plans.js`).
+
+## A customer who loses their phone
+
+Choose **Allow new keys** for them in `/administration/`. For 24 hours they can
+join again with the same email address, which replaces their passkey and
+authenticator, signs out every device and keeps their saved data. Confirm who is
+asking first.
+
+## How it is built
+
+- `src/members/` calls `src/security/`, `src/billing/` and `src/owner/`, which are
+  unchanged. `billing.mjs` runs the billing SQL on Postgres.
+- `members/public/` holds the pages, and `saving.js` the device's side of saving.
+- `netlify/database/migrations/0003` to `0005` add tables. No existing one changes.
+
+## Checks
+
+`npm run check`, `npm test` and
+`python3 -m unittest discover -s test -p "*_test.py"`

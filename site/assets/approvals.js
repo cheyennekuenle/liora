@@ -26,6 +26,7 @@ async function decide(button, purchase, decision) {
 
 async function load() {
   const { status, data } = await api("/owner/purchases");
+  if (status === 401) return $("gate").replaceChildren(element("p", "Only Liora's owner can approve memberships."), element("a", "Owner sign-in", { href: "/owner/", class: "button" }));
   if (status !== 200) return explainGate($("gate"), status);
   $("gate").hidden = data.purchases.length > 0;
   $("gate").replaceChildren(element("p", "No paid purchases yet."));

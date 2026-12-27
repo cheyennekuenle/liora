@@ -6,8 +6,8 @@
  */
 export const CHECKOUT_OPEN = false;
 
-/** Set to the sign-in page path once customer sign-in exists. */
-export const SIGN_IN_URL = null;
+/** Where customers sign in or create an account. */
+export const SIGN_IN_URL = "/members/";
 
 export const PLANS = {
   celestial: {

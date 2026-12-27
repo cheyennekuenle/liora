@@ -30,6 +30,8 @@ function showMembership(m) {
   $("explain").textContent = explanation ?? "";
   $("explain").hidden = !explanation;
 
+  if (m.hasAccess) $("benefit").replaceChildren(element("a", "Open My Universe", { href: "/members/universe/", class: "button" }));
+
   for (const button of document.querySelectorAll("[data-portal]")) {
     button.disabled = button.dataset.portal === "cancel" && (m.cancelAt !== null || m.state === "ended");
   }
