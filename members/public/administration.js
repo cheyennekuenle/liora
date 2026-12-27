@@ -13,10 +13,9 @@ const STANDING = {
 };
 const standing = (m) => (m === "unavailable" ? "Membership cannot be checked" : !m ? "No membership" : `${TIERS[m.tier] ?? "Membership"}: ${STANDING[m.state] ?? "Not active"}${m.hasAccess && m.paidThrough ? ` until ${day(m.paidThrough)}` : ""}`);
 
-let members = [], purchases = [], sample = false, search = "";
+let members = [], purchases = [], search = "";
 const settled = (text) => { notice(text); return load(); };
 async function send(path, body, base, done) {
-  if (sample) return notice("This is a preview, so nothing was changed.");
   const result = await api(path, body, base);
   if (result.status === 401) return location.replace("/owner/");
   return result.ok ? settled(done) : notice("That was not saved. Reload the page and try again.", { kind: "trouble" });
@@ -49,11 +48,6 @@ const say = (text) => h("p", {}, icon("alert"), h("span", {}, text));
 async function load() {
   const list = await api("members", null, ADMIN);
   if (list.status === 401) return location.replace("/owner/");
-  if (list.error === "elsewhere") {
-    sample = true; ({ members, purchases } = (await import("/members/samples.js")));
-    $("#connected").replaceChildren(say("This is a preview. Everyone here is invented, and your real list opens only at Liora's own address."));
-    return draw();
-  }
   if (!list.ok) { $("#members").replaceChildren(h("p", {}, list.error === "closed" ? "Customer accounts are not switched on yet." : "The list could not be reached. Reload the page to try again.")); return announce("The list is not available."); }
   members = list.members;
   const paid = list.connected.stripe ? await api("purchases", null, BILLING) : null; purchases = paid?.ok ? paid.purchases : null;

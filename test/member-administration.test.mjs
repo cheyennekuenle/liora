@@ -43,13 +43,14 @@ test("the owner's My Universe is the same page with saving added, and needs no m
 
 test("pages carry the site's protections, use no inline code and reach nothing outside", async () => {
   const site = await createSite(), dir = new URL("members/public/", root), names = await readdir(dir);
-  for (const path of ["/members/", ...names.filter(n => !n.endsWith(".html")).map(n => `/members/${n}`)]) { const { status, headers } = await site.browser().get(path); assert.equal(status, 200, path); assert.match(headers.get("content-security-policy"), /default-src 'none'; script-src 'self'; .*frame-ancestors 'none'$/u); assert.equal(headers.get("x-content-type-options"), "nosniff"); }
+  const owner = await site.owner();
+  for (const path of ["/members/", ...names.filter(n => !n.endsWith(".html")).map(n => `/members/${n}`)]) { const { status, headers } = await owner.get(path); assert.equal(status, 200, path); assert.match(headers.get("content-security-policy"), /default-src 'none'; script-src 'self'; .*frame-ancestors 'none'$/u); assert.equal(headers.get("x-content-type-options"), "nosniff"); }
   for (const path of ["/members/index.html", "/members/administration.html", "/members/nope.js", "/members/../src/index.mjs", "/administration/x"]) assert.equal((await site.browser().get(path)).status, 503, path);
   for (const name of names) { const text = await readFile(new URL(name, dir), "utf8"); assert.doesNotMatch(text, /https?:\/\/|innerHTML|insertAdjacentHTML|document\.cookie|<script(?![^>]*\ssrc=)|\sstyle="/u, name); }
 });
 
 test("each address belongs to exactly one function, and bundled folders exist", async () => {
-  for (const folder of ["netlify/functions/", "design-preview/functions/"]) {
+  for (const folder of ["netlify/functions/"]) {
     const configs = await Promise.all((await readdir(new URL(folder, root))).map(async name => [name, (await import(new URL(folder + name, root))).config])), [, all] = configs.find(([name]) => name === "worker.mjs"), named = configs.filter(([name]) => name !== "worker.mjs").flatMap(([, c]) => c.path);
     assert.equal(new Set(named).size, named.length); assert.deepEqual([...all.excludedPath].sort(), named.sort());
     for (const [, { includedFiles = [] }] of configs) for (const pattern of includedFiles) assert.ok(existsSync(new URL(pattern.replace("**", ""), new URL(folder, root))), pattern);

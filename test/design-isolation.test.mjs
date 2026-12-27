@@ -2,22 +2,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
-import preview, { config } from "../design-preview/functions/worker.mjs";
+import { existsSync } from "node:fs";
+import live from "../netlify/functions/worker.mjs";
 
 const root = new URL("../design-preview/public/", import.meta.url);
 const files = (await readdir(root, { recursive: true })).filter((f) => /\.(js|html|css)$/.test(f));
 const read = (f) => readFile(new URL(f, root), "utf8");
 const toml = await readFile(new URL("../netlify.toml", import.meta.url), "utf8");
 
-test("only deploy previews publish the design", () => {
+test("no address publishes the working app, and previews run the live site's own functions", () => {
   const [base, ...contexts] = toml.split(/^\[context\./m);
   assert.ok(!base.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n").includes("design-preview"));
   assert.equal(contexts.length, 1); assert.ok(contexts[0].startsWith("deploy-preview]"));
+  const preview = contexts[0].split("\n").filter((l) => !l.trim().startsWith("#")).join("\n");
+  assert.ok(!/functions\s*=/.test(preview)); assert.ok(!existsSync(new URL("../design-preview/functions", import.meta.url)));
+  assert.deepEqual(preview.match(/design-preview\S*/g), ["design-preview/public/_headers"]);
   assert.match(base, /command = "npm run check"\n/); assert.match(base, /publish = "site"/);
 });
-test("unknown preview paths still reach the closed Worker", async () => {
-  assert.deepEqual(config, { path: "/*", excludedPath: ["/api/owner/*", "/owner", "/owner/*", "/api/members/*", "/api/administration/*", "/members", "/members/*", "/administration", "/administration/*"], preferStatic: true });
-  for (const path of ["/api/tasks", "/api/auth/login", "/anything"]) { const r = await preview(new Request("https://liora.invalid" + path)); assert.equal(r.status, 503); assert.equal(r.headers.get("set-cookie"), null); }
+test("unknown paths still reach the closed Worker", async () => {
+  for (const path of ["/app/", "/system/", "/api/tasks", "/api/auth/login", "/anything"]) { const r = await live(new Request("https://liora.invalid" + path)); assert.equal(r.status, 503); assert.equal(r.headers.get("set-cookie"), null); }
 });
 test("design code makes no network calls and loads nothing from elsewhere", async () => {
   for (const f of files) {

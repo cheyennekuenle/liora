@@ -8,7 +8,9 @@ let warned = false, endsAt = Infinity;
 
 async function check() {
   const status = await api("status"); if (!status.ok) return;
-  if (status.state !== "open" || status.membership?.hasAccess !== true) return toDoor();
+  if (status.state !== "open") return toDoor();
+  // The server decides where a member without access goes, by the same rule.
+  if (status.membership?.hasAccess !== true) return location.reload();
   endsAt = status.expiresAt;
 }
 function tick() {

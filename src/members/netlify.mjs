@@ -30,7 +30,11 @@ export async function assemble({ env, siteUrl, deployContext, databases, send })
   async function membership(request, now = Date.now()) {
     const session = sessions() && await readMemberSession(request, sessions(), now);
     if (!session) return { access: "signed_out" };
-    return { access: (await membershipOf(session.accountId, now))?.hasAccess === true ? "open" : "closed", accountId: session.accountId };
+    const found = await membershipOf(session.accountId, now);
+    return {
+      access: found?.hasAccess === true ? "open" : "closed", accountId: session.accountId,
+      state: found === "unavailable" ? found : found?.state ?? null
+    };
   }
   const isOwner = (request, now = Date.now()) => isOwnerSession(request, databases.ownerDatabase(), now);
   /** The owner needs no membership. A customer needs a verified one, on every request. */
@@ -62,11 +66,10 @@ export async function billingApi(request, context) {
 const FOLDERS = { members: "members/public", design: "design-preview/public" };
 const readFrom = root => (folder, path) => readFile(`${root}/${FOLDERS[folder]}${path}`);
 export async function memberPages(request, context) {
-  // Previews show the empty administration page, which can only load invented samples there.
-  const preview = context.deploy.context !== "production", { membership, isOwner } = await setup(context);
+  const { membership, isOwner } = await setup(context);
   return createMemberPages({
-    read: readFrom(process.cwd()),
-    membership: async incoming => (await membership(incoming)).access,
-    isOwner: async incoming => preview || isOwner(incoming)
+    read: readFrom(process.cwd()), membership: incoming => membership(incoming), isOwner: incoming => isOwner(incoming)
   }).fetch(request);
 }
+/** "signed_out", "closed" or "open", for the scripts served beside the owner's pages. */
+export const memberAccess = async (request, context) => (await (await setup(context)).membership(request)).access;
