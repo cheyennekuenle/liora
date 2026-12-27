@@ -5,5 +5,10 @@ import worker from "../../src/index.mjs";
 // unchanged Liora Worker and receives its fail-closed 503.
 export default (request) => worker.fetch(request);
 
-// The excluded paths belong to owner-api.mjs and owner-pages.mjs beside this file.
-export const config = { path: "/*", excludedPath: ["/api/owner/*", "/owner", "/owner/*"], preferStatic: true };
+// The excluded paths belong to the other functions beside this file.
+export const config = {
+  path: "/*",
+  excludedPath: ["/api/owner/*", "/owner", "/owner/*",
+    "/api/members/*", "/api/administration/*", "/members", "/members/*", "/administration", "/administration/*"],
+  preferStatic: true
+};

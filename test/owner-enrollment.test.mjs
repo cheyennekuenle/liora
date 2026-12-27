@@ -276,7 +276,8 @@ test("the owner stays unnamed, and secrets are stored only encrypted or hashed",
   assert.deepEqual(owner.begun.body.options.user, { id: owner.begun.body.options.user.id, name: "Liora owner", displayName: "Liora owner" });
   assert.match(owner.paired.body.uri, /^otpauth:\/\/totp\/Liora:Owner\?/u);
 
-  const { rows: columns } = await h.pool.pg.query("SELECT column_name FROM information_schema.columns WHERE table_schema = 'public'");
+  const { rows: columns } = await h.pool.pg.query(`SELECT column_name FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name !~ '^liora_(member|billing)'`); // customers' own tables
   assert.ok(columns.length > 30);
   for (const { column_name: name } of columns) assert.doesNotMatch(name, /name|email|phone|address/u);
   const { rows: tables } = await h.pool.pg.query("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'");

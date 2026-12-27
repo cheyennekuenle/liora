@@ -24,11 +24,14 @@ export const waiting = (a = state.focus.active) => !!a && a.pausedWith !== null 
 const resting = (a) => !!a.plan && a.phase !== "work";
 /** Whole minutes spent so far. Rests are never counted as focus. */
 const spent = (a) => { const minutes = resting(a) ? 0 : Math.floor((a.minutes * 60 - remaining(a)) / 60); return minutes > 0 ? { id: newId(), date: today(), minutes, title: a.title } : null; };
+/** Two devices that both see a session finish log the same entry, so it counts once. */
+const logId = (a) => `f${Math.round(a.endsAt).toString(36)}`;
+const record = (x, entry) => { if (!x.focus.log.some((l) => l.id === entry.id)) x.focus.log.unshift(entry); };
 /** Ending early keeps the whole minutes already spent, if there were any. */
 export function end(finished = false) {
   const a = state.focus.active; if (!a) return null;
-  const entry = finished ? { id: newId(), date: today(), minutes: a.minutes, title: a.title } : spent(a);
-  update((x) => { if (entry) x.focus.log.unshift(entry); x.focus.active = null; });
+  const entry = finished ? { id: logId(a), date: today(), minutes: a.minutes, title: a.title } : spent(a);
+  update((x) => { if (entry) record(x, entry); x.focus.active = null; });
   return entry;
 }
 /** Moves a Pomodoro straight to its next part. Minutes already given to focus are kept. */
@@ -44,8 +47,8 @@ function tick() {
   watchers.forEach((fn) => fn(a));
 }
 function turn(a) {
-  const { active, ended } = roll(a, Date.now()), kept = ended.filter((p) => p.phase === "work").map((p) => ({ id: newId(), date: toISO(new Date(p.endsAt)), minutes: p.minutes, title: p.title }));
-  update((x) => { for (const entry of kept) x.focus.log.unshift(entry); x.focus.active = active; });
+  const { active, ended } = roll(a, Date.now()), kept = ended.filter((p) => p.phase === "work").map((p) => ({ id: logId(p), date: toISO(new Date(p.endsAt)), minutes: p.minutes, title: p.title }));
+  update((x) => { for (const entry of kept) record(x, entry); x.focus.active = active; });
   if (!active) clearInterval(beat);
   onTurn(ended.at(-1), active);
 }

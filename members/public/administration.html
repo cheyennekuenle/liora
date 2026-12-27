@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-GB" data-theme="elysian">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Customers · Liora</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<script src="/assets/js/boot.js"></script>
+<link rel="preload" href="/assets/fonts/bellefair-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/mulish-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/themes.css">
+<link rel="stylesheet" href="/assets/css/liora.css">
+<link rel="stylesheet" href="/assets/css/app.css">
+<link rel="stylesheet" href="/owner/owner.css">
+<link rel="stylesheet" href="/members/members.css">
+<script type="module" src="/members/administration.js"></script>
+</head>
+<body class="administration">
+<div class="sky" aria-hidden="true"></div>
+<header class="row split admin-bar"><a class="mark" id="mark" href="/universe/">Liora</a><a class="btn line" href="/universe/">My Universe</a></header>
+<main id="main">
+  <div class="view">
+    <h1 tabindex="-1">Customers</h1>
+    <p class="lead">Who has joined, what they have paid for, and who may come in.</p>
+    <div id="connected"></div>
+    <section class="panel stack" aria-labelledby="ad-members"><div class="row split"><h2 id="ad-members">Accounts</h2><div class="search" id="ad-search"></div></div><div id="members"><p role="status">Opening the list</p></div></section>
+    <section class="panel stack" aria-labelledby="ad-purchases"><h2 id="ad-purchases">Purchases</h2><p class="quiet">Confirmed Stripe payments. A membership opens only after you approve it and its buyer connects it to an account.</p><div id="purchases"></div></section>
+  </div>
+  <noscript><p>Liora needs JavaScript here. Turn it on for this site and reload.</p></noscript>
+</main>
+<div class="notices" id="notices"></div>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+</body>
+</html>

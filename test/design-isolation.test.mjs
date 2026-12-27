@@ -16,7 +16,7 @@ test("only deploy previews publish the design", () => {
   assert.match(base, /command = "npm run check"\n/); assert.match(base, /publish = "site"/);
 });
 test("unknown preview paths still reach the closed Worker", async () => {
-  assert.deepEqual(config, { path: "/*", excludedPath: ["/api/owner/*", "/owner", "/owner/*"], preferStatic: true });
+  assert.deepEqual(config, { path: "/*", excludedPath: ["/api/owner/*", "/owner", "/owner/*", "/api/members/*", "/api/administration/*", "/members", "/members/*", "/administration", "/administration/*"], preferStatic: true });
   for (const path of ["/api/tasks", "/api/auth/login", "/anything"]) { const r = await preview(new Request("https://liora.invalid" + path)); assert.equal(r.status, 503); assert.equal(r.headers.get("set-cookie"), null); }
 });
 test("design code makes no network calls and loads nothing from elsewhere", async () => {

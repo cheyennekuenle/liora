@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/index.mjs && node --check src/security/closed-response.mjs && node --check src/billing/worker.mjs && node --check src/owner/netlify.mjs && node --check src/owner/worker.mjs && node --check src/owner/pages.mjs && node --check src/owner/store.mjs"
+    "check": "node --check src/index.mjs && node --check src/security/closed-response.mjs && node --check src/billing/worker.mjs && node --check src/owner/netlify.mjs && node --check src/owner/worker.mjs && node --check src/owner/pages.mjs && node --check src/owner/store.mjs && for file in src/members/*.mjs members/public/*.js netlify/functions/*.mjs; do node --check $file || exit 1; done"
   },
   "dependencies": {
     "@netlify/database": "2.0.6",

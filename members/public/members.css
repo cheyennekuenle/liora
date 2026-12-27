@@ -1,0 +1,23 @@
+/* The customers' door and the owner's list. Everything else comes from the Liora design system. */
+.members .rehearsing { padding: .5rem 1rem; border-radius: var(--round-s); background: var(--panel); color: var(--ink-2); font-size: var(--small); }
+.members .welcome-body > .row { flex-wrap: wrap; }
+.members .code.long { max-width: 16rem; }
+
+.administration .admin-bar { width: min(100% - 2.5rem, 72rem); margin-inline: auto; padding-block: 1.25rem; }
+.administration main { padding-bottom: 4rem; }
+.administration .view { width: min(100% - 2.5rem, 72rem); margin-inline: auto; display: grid; gap: 1.6rem; }
+.administration .panel { padding: clamp(1.2rem, 3vw, 2.2rem); }
+.administration h2 { font-size: var(--step-3); }
+.administration .search { width: min(100%, 20rem); }
+#connected:empty { display: none; }
+#connected { display: grid; gap: .6rem; }
+#connected p { display: flex; gap: .6rem; align-items: flex-start; padding: .8rem 1.1rem; border-radius: var(--round-s); background: var(--panel); color: var(--ink); }
+#connected svg { flex: none; width: 1.3rem; height: 1.3rem; color: var(--star); }
+.people { display: grid; margin: 0; padding: 0; list-style: none; }
+.people > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .8rem 1.5rem; align-items: center; padding-block: 1.1rem; border-top: 1px solid var(--line); }
+.people > li:first-child { border-top: 0; }
+.people h3 { font: 600 1.05rem/1.4 var(--body); overflow-wrap: anywhere; }
+.people p { color: var(--ink-2); font-size: var(--small); }
+.people .standing { color: var(--ink); }
+.people .row { justify-content: flex-end; flex-wrap: wrap; --space: .3rem; }
+@media (max-width: 720px) { .people > li { grid-template-columns: minmax(0, 1fr); } .people .row { justify-content: flex-start; } .people .row > .plain:first-child { margin-left: -.6rem; } }
