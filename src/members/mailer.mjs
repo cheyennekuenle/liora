@@ -11,7 +11,7 @@ const MESSAGES = {
   }),
   known: ({ host }) => ({
     subject: "You already have a Liora account",
-    text: `Someone asked to create a Liora account with this email address, which already has one.\n\nIf it was you, go to ${host}/members/ and choose "I already have an account". If you have lost your passkey or authenticator, contact Liora.\n\nIf it was not you, there is nothing to do.`
+    text: `Someone asked to create a Liora account with this email address, which already has one.\n\nIf it was you, go to ${host}/members/ and choose "Continue with passkey". If you have just paid for a membership, sign in first, then connect it at ${host}/activate. If you have lost your passkey or authenticator, contact Liora.\n\nIf it was not you, there is nothing to do.`
   }),
   claim: ({ code, host }) => ({
     subject: "Activate your Liora membership",

@@ -56,12 +56,12 @@ test("signed out: everything is closed, and pages lead to signing in", async () 
 });
 
 test("signed in but unpaid: everything is closed, and pages lead to memberships", async () => {
-  const site = await createSite(), ada = await site.join("ada@example.com");
+  const site = await createSite(), ada = await site.earlyAccount("ada@example.com");
   await assertShut(ada.browser, { door: "/pricing", status: 403 });
 });
 
 test("bought but the payment never arrived: still unpaid", async () => {
-  const site = await createSite(), ada = await site.join("ada@example.com");
+  const site = await createSite(), ada = await site.earlyAccount("ada@example.com");
   const { session, subscription } = site.stripe.purchase("celestial_month", { email: "ada@example.com", paid: false });
   await site.hook("checkout.session.completed", session);
   assert.equal((await site.decide(subscription.id)).status, 409);
@@ -69,14 +69,14 @@ test("bought but the payment never arrived: still unpaid", async () => {
 });
 
 test("paid but not connected to the account: closed", async () => {
-  const site = await createSite(), ada = await site.join("ada@example.com");
+  const site = await createSite(), ada = await site.earlyAccount("ada@example.com");
   const { session, subscription } = site.stripe.purchase("celestial_month", { email: "ada@example.com" });
   await site.hook("checkout.session.completed", session); await site.decide(subscription.id);
   await assertShut(ada.browser, { door: "/pricing", status: 403 });
 });
 
 test("paid but unapproved: closed, and pages lead to their own membership", async () => {
-  const site = await createSite(), ada = await site.join("ada@example.com");
+  const site = await createSite(), ada = await site.earlyAccount("ada@example.com");
   const { session, subscription } = site.stripe.purchase("infinity_year", { email: "ada@example.com" });
   await site.hook("checkout.session.completed", session); await site.claim(ada);
   await assertShut(ada.browser, { door: "/account", status: 403 });
@@ -85,7 +85,7 @@ test("paid but unapproved: closed, and pages lead to their own membership", asyn
 });
 
 test("paid and approved: the workspace opens, for them alone", async () => {
-  const site = await createSite(), ada = await site.member("ada@example.com"), eve = await site.join("eve@example.com");
+  const site = await createSite(), ada = await site.member("ada@example.com"), eve = await site.earlyAccount("eve@example.com");
   await assertOpen(ada.browser);
   await assertShut(eve.browser, { door: "/pricing", status: 403 });
 });

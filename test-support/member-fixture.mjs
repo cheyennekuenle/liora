@@ -48,7 +48,7 @@ export async function createSite({ settings = {}, deployContext = "production", 
 
   site.fetch = async request => {
     const parts = await assemble({
-      env: name => env[name], siteUrl: "http://liora.example", deployContext, send,
+      env: name => env[name], siteUrl: "http://liora.example", deployContext, send, askStripe: stripe.fetch,
       databases: { openDatabase: () => memberDb, ownerDatabase: () => ownerDb, billingDatabase: () => billingDb }
     });
     const waitUntil = promise => pending.push(promise), { pathname } = new URL(request.url);
@@ -90,6 +90,25 @@ export async function createSite({ settings = {}, deployContext = "production", 
     clock.now += 30000;
     return { email, browser, device, secret, steps };
   };
+  /** A completed checkout with this address, as Stripe reports it. */
+  site.buy = async (email, plan = "celestial_month", options = {}) => {
+    const purchase = stripe.purchase(plan, { email, ...options });
+    await site.hook("checkout.session.completed", purchase.session);
+    return purchase;
+  };
+  /** Pays, then joins. The purchase waits for the owner's approval. */
+  site.buyAndJoin = async (email, { plan, ...options } = {}) => {
+    const purchase = await site.buy(email, plan);
+    return { ...await site.join(email, options), purchase };
+  };
+  /** An account from before payment came first: it exists, with no purchase at all. */
+  site.earlyAccount = async (email, options) => {
+    const person = await site.buyAndJoin(email, options), { id } = person.purchase.subscription;
+    for (const table of ["claims", "sync", "subscriptions"]) await site.pg.query(`DELETE FROM liora_billing_${table} WHERE subscription_id = $1`, [id]);
+    for (const object of Object.values(person.purchase)) stripe.objects.delete(object.id);
+    delete person.purchase;
+    return person;
+  };
   site.passkeyStep = async ({ device }, browser, forge) => {
     const { body } = await browser.post("/api/members/sign-in/options");
     return browser.post("/api/members/sign-in/passkey", { credential: device.get(body.options, forge) });
@@ -128,12 +147,11 @@ export async function createSite({ settings = {}, deployContext = "production", 
     const code = /code is (\w{10})/u.exec(letters.at(-1)?.textContent ?? "")?.[1] ?? "NONE";
     return person.browser.post("/api/billing/claims/confirm", { code });
   };
-  /** Joined, paid, claimed and approved. */
+  /** Paid, joined and approved. */
   site.member = async (email, plan = "celestial_month") => {
-    const person = await site.join(email), purchase = stripe.purchase(plan, { email });
-    await site.hook("checkout.session.completed", purchase.session);
-    await site.claim(person); await site.decide(purchase.subscription.id);
-    return { ...person, purchase };
+    const person = await site.buyAndJoin(email, { plan });
+    await site.decide(person.purchase.subscription.id);
+    return person;
   };
   return site;
 }

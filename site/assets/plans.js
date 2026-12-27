@@ -6,8 +6,11 @@
  */
 export const CHECKOUT_OPEN = true;
 
-/** Where customers sign in or create an account. */
+/** Where customers sign in. */
 export const SIGN_IN_URL = "/members/";
+
+/** Where buyers create their account after paying. */
+export const JOIN_URL = "/members/join/";
 
 export const PLANS = {
   celestial: {

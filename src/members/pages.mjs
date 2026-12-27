@@ -60,7 +60,8 @@ export function createMemberPages({ read, membership, isOwner, log = event => co
   async function route(request) {
     const { pathname } = new URL(request.url), { method } = request;
     if (method !== "GET" && method !== "HEAD") return null;
-    if (pathname === "/members" || pathname === "/members/") return respond(await read("members", "/index.html"), "html", "no-store", method);
+    // The same page for both. /members/join/ is where buyers create their account, and opening it proves nothing.
+    if (/^\/members(?:\/|\/join\/?)?$/u.test(pathname)) return respond(await read("members", "/index.html"), "html", "no-store", method);
     if (pathname === "/members/universe" || pathname === "/members/universe/") {
       const found = await membership(request);
       if (found.access !== "open") return sendTo(doorFor(found));

@@ -60,7 +60,8 @@ The strictest reading applies until the owner decides.
 
 Phase 5 (`docs/phase-5-customers.md`) runs this Worker on Netlify's database and
 supplies items 1 to 3: customer accounts, the owner's approvals and email. The
-Worker's code is unchanged.
+Worker's routes and rules are unchanged. `src/billing/registration.mjs` adds the
+check that lets only paid customers register.
 
 1. **Customer accounts (needs approval).** `liora_owner` permits one account and
    no sign-in route exists. Add customer accounts, then pass
@@ -112,6 +113,8 @@ Any API version works for the endpoint. The Worker pins its own requests to
 
 On each link, set the confirmation page to redirect to `LIORA_PUBLIC_URL`
 followed by `/activate`. No parameters are needed, and none are trusted.
+`/activate` sends new customers on to create their account (`/members/join/`),
+and lets someone already signed in connect the purchase to the account they have.
 
 Product descriptions shown at checkout promise features that do not exist yet
 ("advanced productivity tools", "expanded storage", "powerful insights"). Edit

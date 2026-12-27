@@ -61,6 +61,8 @@ export function createStripeClient({ secretKey, fetch: send = fetch, api = API }
     charge: retrieve("charges", "ch", "py"),
     checkoutSessionsFor: async subscription =>
       (await call("GET", "/v1/checkout/sessions", { subscription, limit: "10" })).data,
+    completedCheckoutsBy: async email =>
+      (await call("GET", "/v1/checkout/sessions", { "customer_details[email]": email, status: "complete", limit: "10" })).data,
     paidInvoicesFor: async subscription =>
       (await call("GET", "/v1/invoices", { subscription, status: "paid", limit: "12" })).data,
     invoicesFor: async subscription =>
@@ -69,6 +71,10 @@ export function createStripeClient({ secretKey, fetch: send = fetch, api = API }
       (await call("GET", "/v1/invoice_payments", {
         "payment[type]": "payment_intent", "payment[payment_intent]": paymentIntent, limit: "10"
       })).data,
+    paymentsOf: async invoice =>
+      (await call("GET", "/v1/invoice_payments", { invoice, limit: "10" })).data,
+    chargesOf: async paymentIntent =>
+      (await call("GET", "/v1/charges", { payment_intent: paymentIntent, limit: "10" })).data,
     portalSession: params => call("POST", "/v1/billing_portal/sessions", params)
   };
 }

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
-import { CHECKOUT_OPEN, PLANS } from "../site/assets/plans.js";
+import { CHECKOUT_OPEN, JOIN_URL, PLANS } from "../site/assets/plans.js";
 
 const site = new URL("../site/", import.meta.url);
 const read = name => readFile(new URL(name, site), "utf8");
@@ -27,10 +27,18 @@ test("live checkout is open, as the owner approved on 2026-12-27", () => {
   assert.equal(CHECKOUT_OPEN, true);
 });
 
-test("the front page leads to joining and to memberships", async () => {
+test("the front page leads to memberships and to signing in, never straight to an account", async () => {
   const page = await read("index.html");
-  assert.match(page, /href="\/members\/">Create an account</u);
+  assert.match(page, /href="\/pricing">Choose a Membership</u);
+  assert.match(page, /href="\/members\/">Sign in</u);
+  assert.doesNotMatch(page, /Create an account|members\/join/iu);
   assert.match(page, /href="\/pricing">See memberships</u);
+});
+
+test("buyers returning from Stripe go on to create their account, and those signed in connect the purchase", async () => {
+  const script = await read("assets/activate.js");
+  assert.match(script, /if \(status === 200\) show\("email-form"\);\nelse if \(status === 401 \|\| status === 503\) location\.replace\(JOIN_URL\);/u);
+  assert.equal(JOIN_URL, "/members/join/");
 });
 
 test("published files contain no keys, storage use, inline code or card fields", async () => {

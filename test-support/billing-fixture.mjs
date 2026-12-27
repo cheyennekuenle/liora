@@ -62,10 +62,16 @@ export function createStripe() {
     const list = data => ({ object: "list", data });
     const path = pathname.replace("/v1/", "");
     let body;
-    if (path === "checkout/sessions") body = list(all("cs_").filter(o => o.subscription === query.get("subscription")));
+    if (path === "checkout/sessions" && query.has("customer_details[email]")) {
+      body = list(all("cs_").filter(o => o.customer_details.email === query.get("customer_details[email]") && o.status === query.get("status")));
+    } else if (path === "checkout/sessions") body = list(all("cs_").filter(o => o.subscription === query.get("subscription")));
     else if (path === "invoices") {
       body = list(all("in_").filter(o => o.parent.subscription_details.subscription === query.get("subscription") &&
         (!query.has("status") || o.status === query.get("status"))).reverse());
+    } else if (path === "invoice_payments" && query.has("invoice")) {
+      body = list(all("inpay_").filter(o => o.invoice === query.get("invoice")));
+    } else if (path === "charges") {
+      body = list(all("ch_").filter(o => o.payment_intent === query.get("payment_intent")));
     } else if (path === "invoice_payments") {
       body = list(all("inpay_").filter(o => o.payment.payment_intent === query.get("payment[payment_intent]")));
     } else if (path === "billing_portal/sessions") body = { url: "https://billing.stripe.com/p/session/test" };

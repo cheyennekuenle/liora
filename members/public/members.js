@@ -1,14 +1,18 @@
-// The customers' door: join with an email code, a passkey and an authenticator, or sign in.
+// The customers' door: sign in, or, after paying, join with an email code, a passkey and an authenticator.
+// The server decides who has paid. Nothing in this page's address counts as proof.
 // Nothing typed here is kept in browser storage.
 import { $, announce, button, field, h, mark, s } from "/assets/js/dom.js";
 import { alignment } from "/assets/js/art.js";
 import * as live from "/members/api.js";
 
 let door = live, rehearsing = false;
+const JOIN = "/members/join/", buying = `${location.pathname.replace(/\/$/u, "")}/` === JOIN;
 const UNREACHABLE = "Liora could not be reached. Check your connection and try again.";
 const PROBLEMS = {
   invalid_email: "That email address does not look right. Check it and try again.",
   email_unavailable: "New accounts are not open yet, because Liora cannot send email at the moment.",
+  memberships_unavailable: "New accounts cannot be opened at the moment, because Liora cannot check payments. If you have paid, your purchase is safe. Try again later.",
+  payment_required: "No paid membership is waiting for that address. If you have just paid, wait a minute and start again. Otherwise, choose a membership first.",
   too_many_codes: "Too many codes have been requested. Wait an hour, then try again.",
   too_many_tries: "Too many tries. Wait five minutes, then try again.",
   passkey_refused: "That passkey was not accepted. Use the one you created for your Liora account.",
@@ -35,25 +39,26 @@ function form(input, label, onsubmit, options) {
   const send = h("button", { class: "btn gold large" }, label);
   return h("form", { novalidate: true, on: { submit: (event) => { event.preventDefault(); busy(send, () => onsubmit(input.value)); } } }, field(options.label, input, { hint: options.hint }), send);
 }
+const link = (label, href, kind = "line large") => h("a", { class: `btn ${kind}`, href }, label);
 const codeInput = (length) => h("input", { class: `input code ${length > 6 ? "long" : ""}`, type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: length + 1, spellcheck: "false" });
 /** The server opens My Universe, or sends an unpaid customer to memberships. The part after # only says which page to return to. */
 const enter = () => location.replace(`/members/universe/${location.hash}`);
 
 function emailStep(error) {
-  show("Come and begin.", "Your account keeps your days in step on every device. Start with an email address you can open now.", [
+  show("Create your account.", "Accounts open once a membership is paid. Start with the email address you used at checkout, so Liora can find your payment.", [
     form(h("input", { class: "input", type: "email", maxlength: 254, autocomplete: "email", spellcheck: "false" }), "Send my code", async (email) => {
       const result = await door.api("join/begin", { email });
       if (result.ok) confirmStep(email.trim()); else report(problem(result));
-    }, { label: "Email address", hint: "Used for your account only. It is stored encrypted." }),
-    button("I already have an account", "plain", () => signInStep())
+    }, { label: "Email you paid with", hint: "It becomes your account's address, and is stored encrypted." }),
+    h("div", { class: "row" }, link("Choose a Membership", "/pricing", "plain"), button("I already have an account", "plain", () => signInStep()))
   ], { step: 0, error });
 }
 function confirmStep(email) {
-  show("Look for our letter.", `If ${email} can open a new account, an eight-digit code is on its way there.`, [
+  show("Look for our letter.", `If a paid membership is waiting for ${email}, an eight-digit code is on its way there.`, [
     form(codeInput(8), "Confirm my email", async (code) => {
       const result = await door.api("join/email", { code });
-      if (result.ok) passkeyStep(result.options); else if (result.error === "start_again") emailStep(problem(result)); else report(problem(result));
-    }, { label: "Code from the email", hint: "It works for 15 minutes. Look in your spam folder if it is late." }),
+      if (result.ok) passkeyStep(result.options); else if (["start_again", "payment_required"].includes(result.error)) emailStep(problem(result)); else report(problem(result));
+    }, { label: "Code from the email", hint: "It works for 15 minutes. If nothing comes, look in your spam folder. If you have just paid, wait a minute and ask again." }),
     button("Use another address", "plain", () => emailStep())
   ], { step: 1 });
 }
@@ -78,7 +83,7 @@ function authenticatorStep({ secret, uri, qr }) {
     form(codeInput(6), "Finish", async (code) => {
       const result = await door.api("join/authenticator", { code });
       if (result.ok) open(); else if (result.error === "code_refused") report("That code did not match. Check that your device's clock is set automatically, then enter the current code.");
-      else if (result.error) emailStep(problem(result)); else report(UNREACHABLE);
+      else if (result.error && result.error !== "memberships_unavailable") emailStep(problem(result)); else report(problem(result));
     }, { label: "Six-digit code" })
   ], { step: 3 });
 }
@@ -89,7 +94,7 @@ function signInStep({ joining = true, error } = {}) {
       let credential; try { credential = await door.usePasskey(start.options); } catch { return report("No passkey was used. Try again when you are ready."); }
       const result = await door.api("sign-in/passkey", { credential });
       if (result.ok) codeStep(joining); else report(problem(result));
-    }), joining && button("Create an account", "plain", () => emailStep()))
+    }), joining && link("Choose a Membership", "/pricing", "plain"), joining && button("I have paid and need an account", "plain", () => emailStep()))
   ], { error });
 }
 function codeStep(joining) {
@@ -111,21 +116,24 @@ const STANDING = {
 };
 function inside({ email, membership }) {
   const out = act("Sign out", "plain", async () => { const done = await door.api("sign-out", {}); if (!done.ok) return report("You are still signed in, because Liora could not be reached."); sessionStorage.clear(); open(); });
-  const link = (label, href, kind = "line large") => h("a", { class: `btn ${kind}`, href }, label);
   if (membership?.hasAccess) return show("You are signed in.", "Your universe is open.", [h("div", { class: "row" }, link("Open My Universe", `/members/universe/${location.hash}`, "gold large"), link("Membership", "/account"), out)]);
   if (membership === "unavailable") return show("Your account is ready.", `You are signed in as ${email}. Memberships have not opened yet, so My Universe is still closed. Nothing more is needed from you today.`, [out]);
   if (!membership) return show("Your account is ready.", `You are signed in as ${email}. A membership opens My Universe.`, [h("div", { class: "row" }, link("See memberships", "/pricing", "gold large"), link("I have already paid", "/activate"), out)]);
   show("My Universe is resting.", `${STANDING[membership.state] ?? "This membership has ended."} What you have saved is kept safe.`, [h("div", { class: "row" }, link("Membership and billing", "/account", "gold large"), out)]);
 }
 
+/** Someone with an account who comes back from paying still has that purchase to connect. */
+const unconnected = (membership) => membership !== "unavailable" && !membership?.hasAccess && membership?.state !== "awaiting_approval";
 async function rehearse() { door = await import("/members/rehearsal.js"); rehearsing = true; emailStep(); }
 async function open(arriving = false) {
   const status = await door.api("status");
   if (!status.ok) show("A cloud passed over.", UNREACHABLE, [button("Try again", "gold large", () => open())]);
   else if (status.state === "elsewhere") show("This is a preview.", "Accounts open only at Liora's own address, because a passkey belongs to the address where it was made. You can walk through joining here without creating anything.", [act("Walk through joining", "gold large", rehearse)]);
   else if (status.state === "closed") show("The door is resting.", "Customer accounts have not opened yet.", []);
+  else if (status.state === "open" && buying && !rehearsing && unconnected(status.membership)) location.replace("/activate");
   else if (status.state === "open") { if (arriving && !rehearsing && status.membership !== "unavailable") enter(); else inside(status); }
   else if (!live.canUsePasskeys()) show("This browser cannot use passkeys.", "Open this page in an up-to-date browser on a device with a screen lock.", []);
+  else if (buying && !arriving) emailStep();
   else signInStep({ joining: status.joining });
 }
 
