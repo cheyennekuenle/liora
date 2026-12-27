@@ -14,6 +14,7 @@
   "dependencies": {
     "@netlify/database": "2.0.6",
     "@simplewebauthn/server": "14.2.1",
+    "otplib": "13.6.0",
     "uqr": "0.1.3"
   },
   "devDependencies": {

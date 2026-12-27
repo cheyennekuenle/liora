@@ -9,6 +9,7 @@ import { verifyAuthenticationResponse, verifyRegistrationResponse } from "@simpl
 import { encode as encodeQr } from "uqr";
 import { readTrustedJson, reply } from "../billing/http.mjs";
 import { isOwnerSession } from "../billing/owner-session.mjs";
+import { clearLoginCookie, LOGIN_COOKIE, readLoginSession } from "../owner-login/session.mjs";
 import { closedResponse } from "../security/closed-response.mjs";
 import {
   clearSessionCookie, createSessionCookie, createSessionToken, hashSessionToken, readSessionCookie
@@ -66,6 +67,8 @@ function qrFor(text) {
 async function describeState(request, { config, db, store, now }) {
   if (!config.live) return { state: "elsewhere" };
   if (!config.totp) return { state: "closed" };
+  const login = await readLoginSession(request, db, now);
+  if (login) return { state: "open", expiresAt: login.expiresAt };
   if (await isOwnerSession(request, db, now)) {
     const token = readSessionCookie(request.headers.get("cookie"));
     return { state: "open", expiresAt: await store.sessionExpiry(await hashSessionToken(token)) };
@@ -232,7 +235,8 @@ async function signInCode(request, body, context) {
 async function signOut(request, body, { store, now }) {
   const token = readSessionCookie(request.headers.get("cookie"));
   if (token) await store.revokeSession(await hashSessionToken(token), now);
-  return answer(200, { signedOut: true }, clearSessionCookie(), clearStepCookie(STEP_COOKIE));
+  const login = request.headers.get("cookie")?.includes(`${LOGIN_COOKIE}=`) ? [clearLoginCookie()] : [];
+  return answer(200, { signedOut: true }, clearSessionCookie(), clearStepCookie(STEP_COOKIE), ...login);
 }
 
 const ROUTES = {

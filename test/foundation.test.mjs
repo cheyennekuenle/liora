@@ -60,11 +60,11 @@ test("deployment routes, preview URLs and bindings are disabled or absent", asyn
   for (const key of ["routes", "route", "account_id", "d1_databases", "kv_namespaces", "r2_buckets", "services", "assets", "vars", "env", "triggers"]) assert.ok(!(key in config));
 });
 
-// Only the owner's sign-in uses these: Postgres, passkey verification and a QR code.
+// Only the owner's sign-in uses these: Postgres, passkey verification, authenticator codes and a QR code.
 test("project has only the approved dependencies and no deployment script", async () => {
   const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   assert.equal(pkg.private, true);
-  assert.deepEqual(Object.keys(pkg.dependencies), ["@netlify/database", "@simplewebauthn/server", "uqr"]);
+  assert.deepEqual(Object.keys(pkg.dependencies), ["@netlify/database", "@simplewebauthn/server", "otplib", "uqr"]);
   assert.deepEqual(Object.keys(pkg.devDependencies), ["@electric-sql/pglite"]);
   for (const version of Object.values({ ...pkg.dependencies, ...pkg.devDependencies })) assert.match(version, /^\d+\.\d+\.\d+$/u);
   assert.deepEqual(Object.keys(pkg.scripts).sort(), ["check", "test"]);
