@@ -6,6 +6,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { connectBilling, createBillingDatabase } from "../src/members/billing.mjs";
 import { createAdministration } from "../src/members/administration.mjs";
+import { createInfinity } from "../src/infinity/entitlements.mjs";
 import { createMemberDatabase } from "../src/members/database.mjs";
 import { assemble } from "../src/members/netlify.mjs";
 import { createMemberPages, withOwnerSaving } from "../src/members/pages.mjs";
@@ -45,6 +46,7 @@ export async function createSite({ settings = {}, deployContext = "production", 
   };
   const options = { now: () => clock.now, log: (event, details) => logs.push({ event, ...details }) };
   const members = createMemberWorker(options), vaults = createVaultWorker(options), administration = createAdministration(options);
+  const infinity = createInfinity({ ...options, services: parts => parts, read: file => read("design", `/infinity/tools/${file}`) });
 
   site.fetch = async request => {
     const parts = await assemble({
@@ -54,7 +56,8 @@ export async function createSite({ settings = {}, deployContext = "production", 
     const waitUntil = promise => pending.push(promise), { pathname } = new URL(request.url);
     const membership = r => parts.membership(r, clock.now), memberAccess = async r => (await membership(r)).access, isOwner = r => parts.isOwner(r, clock.now);
     let response;
-    if (pathname.startsWith("/api/members/")) response = await members.fetch(request, { ...parts, waitUntil });
+    if (pathname.startsWith("/infinity/")) response = await infinity(request, parts);
+    else if (pathname.startsWith("/api/members/")) response = await members.fetch(request, { ...parts, waitUntil });
     else if (pathname.startsWith("/api/vault/")) response = await vaults.fetch(request, parts);
     else if (pathname.startsWith("/api/administration/")) response = await administration.fetch(request, parts);
     else if (pathname.startsWith("/api/billing/")) response = await connectBilling({ billingEnv: parts.billingEnv, store: parts.sessions(), mailer: parts.mailer, ...options, fetch: stripe.fetch }).fetch(request, { waitUntil });
