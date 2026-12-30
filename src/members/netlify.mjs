@@ -48,7 +48,7 @@ export async function assemble({ env, siteUrl, deployContext, databases, send, a
   return { config, billingEnv, billing: billingEnv !== null, membershipOf, registration, mailer, sessions, membership, isOwner, whose, ...databases };
 }
 
-const setup = context => assemble({
+export const setup = context => assemble({
   env: name => Netlify.env.get(name), siteUrl: context.site.url, deployContext: context.deploy.context,
   databases: { openDatabase, ownerDatabase, billingDatabase }
 });

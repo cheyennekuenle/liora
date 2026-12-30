@@ -2,6 +2,7 @@ import { announce, button, empty, h, icon, iconButton } from "../dom.js"; import
 import { focusRun, groupTasks, moveItem, plural, progress, PROMPTS, tasksForToday, upcomingCountdowns, WIDGETS } from "../model.js";
 import { dayNumber, daysBetween, greeting, longDate, monthGrid, monthYear, moon, relativeDay, today, weekdayShort } from "../dates.js";
 import { constellationArt, dayArc, moonGlyph, scene } from "../art.js"; import { fresh } from "../actions.js"; import { openAdd, openEditor } from "../editors.js"; import { countdownArch, starsLit, taskRow } from "./parts.js";
+import { infinityPanel } from "../infinity-panel.js";
 
 const ui = { arranging: false, breathing: false };
 const link = (label, to) => h("a", { class: "more", href: `#/${to}` }, label);
@@ -62,7 +63,8 @@ export function todayView(ctx) {
   const hiddenOnes = list.filter((w) => !w.on);
   return h("div", { class: "today" },
     h("header", { class: "hero" }, h("div", { class: "hero-text" }, h("h1", { tabindex: "-1" }, `${greeting(time.getHours())}${state.name ? `, ${state.name}` : ""}.`), h("p", { class: "lead" }, `${longDate(now)}. ${moon(now).name}, ${starsLit(done, mine.length)}.`, late > 0 && ` ${plural(late, "task")} carried over.`), h("div", { class: "row hero-actions" }, button("Add", "gold", openAdd, { icon: "plus", "data-fk": "hero-add" }), h("a", { class: "btn line", href: "#/focus" }, icon("focus"), "Focus"))), dayArc(mine, { hour, iso: now, fresh: lit, height: 330 })),
-    h("div", { class: "widget-top" }, h("h2", { class: "sr" }, "Your widgets"), ui.arranging && h("p", { class: "quiet" }, "Drag a panel, or use its buttons. Changes save as you make them."), button(ui.arranging ? "Done arranging" : "Arrange", ui.arranging ? "gold" : "line", () => { ui.arranging = !ui.arranging; ctx.redraw(); }, { icon: ui.arranging ? "check" : "arrange", "data-fk": "arrange" })), grid,
+    h("div", { class: "widget-top" }, h("h2", { class: "sr" }, "Your widgets"), ui.arranging && h("p", { class: "quiet" }, "Drag a panel, or use its buttons. Changes save as you make them."), button(ui.arranging ? "Done arranging" : "Arrange", ui.arranging ? "gold" : "line", () => { ui.arranging = !ui.arranging; ctx.redraw(); }, { icon: ui.arranging ? "check" : "arrange", "data-fk": "arrange" })),
+    infinityPanel("layouts", { widgets: () => prefs.widgets, apply: widgets => setPrefs({ widgets }) }), grid,
     ui.arranging && h("section", { class: "tray" }, h("h2", {}, "Hidden widgets"), hiddenOnes.length ? h("div", { class: "row" }, hiddenOnes.map((w) => { const name = WIDGETS.find((x) => x.id === w.id).name; return button(`Show ${name}`, "line", () => { setPrefs({ widgets: list.map((x) => (x.id === w.id ? { ...x, on: true } : x)) }); announce(`${name} shown`); }, { icon: "plus" }); })) : h("p", { class: "quiet" }, "Everything is on show.")),
     list.every((w) => !w.on) && !ui.arranging && h("div", { class: "panel" }, empty({ scene: scene("sky"), title: "A clear sanctuary", text: "Every widget is hidden. Arrange your sanctuary to bring some back.", action: button("Arrange", "gold", () => { ui.arranging = true; ctx.redraw(); }) })));
 }

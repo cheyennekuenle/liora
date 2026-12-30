@@ -35,6 +35,21 @@ test("the front page leads to memberships and to signing in, never straight to a
   assert.match(page, /href="\/pricing">See memberships</u);
 });
 
+test("public pages describe each membership and use the customer sign-in door", async () => {
+  const home = await read("index.html"), pricing = await read("pricing.html");
+  for (const page of [home, pricing]) {
+    assert.match(page, /href="\/">Liora/u);
+    assert.match(page, /href="\/members\/">(?:Member sign in|Sign in)/u);
+    assert.match(page, /<h2>Celestial<\/h2>/u);
+    assert.match(page, /<h2>Infinity<\/h2>/u);
+    assert.match(page, /Everything in Celestial/u);
+  }
+  assert.match(pricing, /Period comparisons and weekly or monthly productivity trends<\/th><td>—<\/td><td>Included/u);
+  assert.match(pricing, /Saved dashboard layout presets with reset and restore<\/th><td>—<\/td><td>Included/u);
+  assert.match(pricing, /Guided weekly review with suggested next steps<\/th><td>—<\/td><td>Included/u);
+  assert.doesNotMatch(pricing, /None yet/u);
+});
+
 test("buyers returning from Stripe go on to create their account, and those signed in connect the purchase", async () => {
   const script = await read("assets/activate.js");
   assert.match(script, /if \(status === 200\) show\("email-form"\);\nelse if \(status === 401 \|\| status === 503\) location\.replace\(JOIN_URL\);/u);
@@ -60,7 +75,8 @@ test("static pages are protected and everything else still reaches the closed Wo
   const { default: handler, config } = await import("../netlify/functions/worker.mjs");
   const { config: api } = await import("../netlify/functions/owner-api.mjs");
   const { config: pages } = await import("../netlify/functions/owner-pages.mjs");
+  const { config: infinity } = await import("../netlify/functions/infinity.mjs");
   const customers = ["/api/members/*", "/api/vault/*", "/api/administration/*", "/api/billing/*", "/members", "/members/*", "/administration", "/administration/*", "/owner-login", "/owner-login/*"];
-  assert.deepEqual(config, { path: "/*", excludedPath: [api.path, ...pages.path, ...customers], preferStatic: true });
+  assert.deepEqual(config, { path: "/*", excludedPath: [api.path, ...pages.path, ...customers, infinity.path], preferStatic: true });
   assert.equal((await handler(new Request("https://liora.invalid/api/billing/stripe/webhook", { method: "POST" }))).status, 503);
 });

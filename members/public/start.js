@@ -4,6 +4,7 @@ import { createSaving } from "/members/saving.js";
 import { join } from "/members/records.js";
 import { openState } from "/assets/js/demo.js";
 import { showSaving } from "/assets/js/place.js";
+import { connectInfinity } from "/assets/js/infinity-panel.js";
 import { button, h, icon, notice } from "/assets/js/dom.js";
 
 const root = document.documentElement, scope = root.dataset.vault, owner = scope === "owner";
@@ -23,6 +24,30 @@ async function call(path, options = {}) {
 }
 const pull = (since) => call(`?since=${since}`);
 const push = (changes, keepalive = false) => call("", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ changes }), keepalive });
+
+function connectTools(workspace) {
+  const path = `/infinity/${scope}`;
+  async function toolCall(resource, options = {}) {
+    try {
+      const response = await fetch(`${path}/${resource}`, { ...options, cache: "no-store", signal: AbortSignal.timeout(5000) });
+      const json = response.headers.get("content-type")?.startsWith("application/json") ? await response.json() : {};
+      return { ...json, ok: response.ok, status: response.status };
+    } catch {
+      return { ok: false, status: 0 };
+    }
+  }
+  const binding = { "X-Liora-Workspace": workspace ?? "" };
+  connectInfinity({
+    async allowed() {
+      const access = await toolCall("access");
+      return access.ok && access.workspace === workspace;
+    },
+    load: resource => import(`${path}/${resource}.js`),
+    layouts: change => toolCall("layouts", change ? {
+      method: "POST", headers: { ...binding, "Content-Type": "application/json" }, body: JSON.stringify(change)
+    } : { headers: binding })
+  });
+}
 
 const recall = (area, key) => { try { return JSON.parse(window[area].getItem(key)); } catch { return null; } };
 const keep = (area, key, value) => { try { window[area].setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
@@ -48,7 +73,10 @@ async function open() {
   if (!saved.ok) {
     if (saved.status === 401 || saved.status === 403) return door(saved.status);
     // Storage is not connected. The owner keeps My Universe exactly as it was, in this tab only.
-    if (saved.status === 503 && saved.error && owner) return startApp();
+    if (saved.status === 503 && saved.error && owner) {
+      connectTools(null);
+      return startApp();
+    }
     return unreachable();
   }
   let memory = recall("sessionStorage", MEMORY); const day = recall("sessionStorage", DAY);
@@ -62,6 +90,7 @@ async function open() {
     memory = null;
   }
   root.dataset.kept = "account";
+  connectTools(saved.name);
   if (first && !mine && !location.hash) history.replaceState(null, "", "#/welcome");
   await run(saved, memory);
 }
